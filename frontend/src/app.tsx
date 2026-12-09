@@ -1,28 +1,80 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import AppLayout from './components/layout/AppLayout';
 
-function HomePage() {
-  return <h1>Home</h1>;
+// Temporary placeholder page
+function PlaceholderPage({ title }: { title: string }) {
+  return (
+    <div className="space-y-3">
+      <h2 className="text-2xl font-bold">{title}</h2>
+      <p className="text-muted-foreground">
+        This page is currently under development.
+      </p>
+    </div>
+  );
 }
 
 function LoginPage() {
-  return <h1>Login</h1>;
+  return <PlaceholderPage title="Login" />;
+}
+
+function RegisterPage() {
+  return <PlaceholderPage title="Register" />;
 }
 
 function NotFoundPage() {
-  return <h1>Page not found</h1>;
+  return <PlaceholderPage title="Page Not Found" />;
 }
 
-function App() {
+export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        {/* Main application routes */}
+        <Route element={<AppLayout />}>
+          <Route
+            path="/"
+            element={<PlaceholderPage title="Welcome to Sports Hub" />}
+          />
+
+          <Route
+            path="/matches"
+            element={<PlaceholderPage title="Find Partners" />}
+          />
+
+          <Route
+            path="/events"
+            element={<PlaceholderPage title="Sessions" />}
+          />
+
+          <Route
+            path="/friends"
+            element={<PlaceholderPage title="Friends" />}
+          />
+
+          <Route
+            path="/achievements"
+            element={<PlaceholderPage title="Achievements" />}
+          />
+
+          <Route
+            path="/gyms"
+            element={<PlaceholderPage title="Gyms" />}
+          />
+
+          <Route
+            path="/profile"
+            element={<PlaceholderPage title="My Profile" />}
+          />
+        </Route>
+
+        {/* Authentication routes (without main application layout) */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Unknown routes */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );
 }
-
-export default App;
