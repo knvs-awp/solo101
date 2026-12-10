@@ -62,6 +62,7 @@ CREATE TABLE `citys` (
 
 CREATE TABLE `location` (
 	`locationId` char(36) NOT NULL,
+	`locationName` varchar(100) NOT NULL,
     `address` varchar(100) NOT NULL,
     `cityId` char(36) NOT NULL,
 	`description` varchar(500) DEFAULT '',
@@ -74,7 +75,7 @@ CREATE TABLE `sessionInfo` (
     `locationId` char(36) NOT NULL,
     `sessionName` varchar(100) NOT NULL,
     `sessionBio` varchar(500) NOT NULL DEFAULT '',
-    `SportId` varchar(36) NOT NULL,
+    `SportId` char(36) NOT NULL,
     CONSTRAINT `session_id` PRIMARY KEY (`sessionId`),
     CONSTRAINT `location_id` FOREIGN KEY (`locationId`) REFERENCES location(`locationId`),
     CONSTRAINT `sport_id` FOREIGN KEY (`SportId`) REFERENCES sports(`sportId`)
@@ -82,8 +83,8 @@ CREATE TABLE `sessionInfo` (
 
 CREATE TABLE `sessionPlayers` (
 	`sessionPlayersId` char(160) NOT NULL,
-    `sessionId` varchar(80) NOT NULL,
-    `playerId` varchar(80) NOT NULL,
+    `sessionId` char(80) NOT NULL,
+    `playerId` char(80) NOT NULL,
     CONSTRAINT `session_p_id` PRIMARY KEY (`sessionPlayersId`),
     CONSTRAINT `session_id` FOREIGN KEY (`sessionId`) REFERENCES sessionInfo(`sessionId`),
     CONSTRAINT `player_id` FOREIGN KEY (`playerId`) REFERENCES profiles(`id`)
