@@ -64,3 +64,11 @@ export function create_database(database_url = process.env['DATABASE_URL']) {
 }
 
 export type database = ReturnType<typeof create_database>['db'];
+
+let shared_database: database | undefined;
+
+// api routes share one pool that is created on the first query, so startup and /health work without mysql
+export function get_database(): database {
+  shared_database ??= create_database().db;
+  return shared_database;
+}

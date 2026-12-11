@@ -1,0 +1,1009 @@
+{
+  "version": "5",
+  "dialect": "mysql",
+  "id": "99ce7a1b-6c6c-4e64-b676-9fd6678de309",
+  "prevId": "31945983-fee5-4fae-9481-910053c3eaff",
+  "tables": {
+    "badgeList": {
+      "name": "badgeList",
+      "columns": {
+        "userId": {
+          "name": "userId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "badgeId": {
+          "name": "badgeId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "badgeList_user_id_fk": {
+          "name": "badgeList_user_id_fk",
+          "tableFrom": "badgeList",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "userId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "badgeList_badge_id_fk": {
+          "name": "badgeList_badge_id_fk",
+          "tableFrom": "badgeList",
+          "tableTo": "badges",
+          "columnsFrom": [
+            "badgeId"
+          ],
+          "columnsTo": [
+            "badgeId"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "badgeList_pk": {
+          "name": "badgeList_pk",
+          "columns": [
+            "userId",
+            "badgeId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "badges": {
+      "name": "badges",
+      "columns": {
+        "badgeId": {
+          "name": "badgeId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "badgeName": {
+          "name": "badgeName",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "badgeDescription": {
+          "name": "badgeDescription",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "pointsRequired": {
+          "name": "pointsRequired",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "badges_badgeId": {
+          "name": "badges_badgeId",
+          "columns": [
+            "badgeId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "badges_points_required_not_negative": {
+          "name": "badges_points_required_not_negative",
+          "value": "`badges`.`pointsRequired` >= 0"
+        }
+      }
+    },
+    "citys": {
+      "name": "citys",
+      "columns": {
+        "cityId": {
+          "name": "cityId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cityName": {
+          "name": "cityName",
+          "type": "varchar(180)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "countryCode": {
+          "name": "countryCode",
+          "type": "varchar(2)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "citys_country_code_fk": {
+          "name": "citys_country_code_fk",
+          "tableFrom": "citys",
+          "tableTo": "countrys",
+          "columnsFrom": [
+            "countryCode"
+          ],
+          "columnsTo": [
+            "countryCode"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "citys_cityId": {
+          "name": "citys_cityId",
+          "columns": [
+            "cityId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "countrys": {
+      "name": "countrys",
+      "columns": {
+        "countryCode": {
+          "name": "countryCode",
+          "type": "varchar(2)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "countryName": {
+          "name": "countryName",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "countrys_countryCode": {
+          "name": "countrys_countryCode",
+          "columns": [
+            "countryCode"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "countrys_country_code_format": {
+          "name": "countrys_country_code_format",
+          "value": "regexp_like(`countrys`.`countryCode`, '^[A-Z]{2}$', 'c')"
+        }
+      }
+    },
+    "friends": {
+      "name": "friends",
+      "columns": {
+        "friendListId": {
+          "name": "friendListId",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "userId": {
+          "name": "userId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "friendId": {
+          "name": "friendId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        }
+      },
+      "indexes": {
+        "friends_friend_id_idx": {
+          "name": "friends_friend_id_idx",
+          "columns": [
+            "friendId"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "friends_user_id_fk": {
+          "name": "friends_user_id_fk",
+          "tableFrom": "friends",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "userId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "friends_friend_id_fk": {
+          "name": "friends_friend_id_fk",
+          "tableFrom": "friends",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "friendId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "friends_friendListId": {
+          "name": "friends_friendListId",
+          "columns": [
+            "friendListId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "friends_status_value": {
+          "name": "friends_status_value",
+          "value": "`friends`.`status` in ('pending', 'accepted', 'declined')"
+        },
+        "friends_not_self": {
+          "name": "friends_not_self",
+          "value": "`friends`.`userId` <> `friends`.`friendId`"
+        }
+      }
+    },
+    "location": {
+      "name": "location",
+      "columns": {
+        "locationId": {
+          "name": "locationId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locationName": {
+          "name": "locationName",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "address": {
+          "name": "address",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cityId": {
+          "name": "cityId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "locationType": {
+          "name": "locationType",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "decimal(9,6)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "decimal(9,6)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "website": {
+          "name": "website",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "location_type_idx": {
+          "name": "location_type_idx",
+          "columns": [
+            "locationType"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "location_city_id_fk": {
+          "name": "location_city_id_fk",
+          "tableFrom": "location",
+          "tableTo": "citys",
+          "columnsFrom": [
+            "cityId"
+          ],
+          "columnsTo": [
+            "cityId"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "location_locationId": {
+          "name": "location_locationId",
+          "columns": [
+            "locationId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "location_latitude_range": {
+          "name": "location_latitude_range",
+          "value": "`location`.`latitude` is null or `location`.`latitude` between -90 and 90"
+        },
+        "location_longitude_range": {
+          "name": "location_longitude_range",
+          "value": "`location`.`longitude` is null or `location`.`longitude` between -180 and 180"
+        }
+      }
+    },
+    "profileSports": {
+      "name": "profileSports",
+      "columns": {
+        "userId": {
+          "name": "userId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sportId": {
+          "name": "sportId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "skillLevel": {
+          "name": "skillLevel",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "activityType": {
+          "name": "activityType",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "partnerType": {
+          "name": "partnerType",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'either'"
+        }
+      },
+      "indexes": {
+        "profileSports_sport_id_idx": {
+          "name": "profileSports_sport_id_idx",
+          "columns": [
+            "sportId"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "profileSports_user_id_fk": {
+          "name": "profileSports_user_id_fk",
+          "tableFrom": "profileSports",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "userId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "profileSports_sport_id_fk": {
+          "name": "profileSports_sport_id_fk",
+          "tableFrom": "profileSports",
+          "tableTo": "sports",
+          "columnsFrom": [
+            "sportId"
+          ],
+          "columnsTo": [
+            "sportId"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "profileSports_pk": {
+          "name": "profileSports_pk",
+          "columns": [
+            "userId",
+            "sportId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "profileSports_skill_level_value": {
+          "name": "profileSports_skill_level_value",
+          "value": "`profileSports`.`skillLevel` in ('beginner', 'intermediate', 'advanced')"
+        },
+        "profileSports_activity_type_value": {
+          "name": "profileSports_activity_type_value",
+          "value": "`profileSports`.`activityType` in ('training', 'friendly game', 'sparring')"
+        },
+        "profileSports_partner_type_value": {
+          "name": "profileSports_partner_type_value",
+          "value": "`profileSports`.`partnerType` in ('partner', 'group', 'either')"
+        }
+      }
+    },
+    "profiles": {
+      "name": "profiles",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bio": {
+          "name": "bio",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "city": {
+          "name": "city",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "region": {
+          "name": "region",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "country_code": {
+          "name": "country_code",
+          "type": "varchar(2)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(utc_timestamp(3))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(utc_timestamp(3))"
+        },
+        "points": {
+          "name": "points",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "profiles_id": {
+          "name": "profiles_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "profiles_points_not_negative": {
+          "name": "profiles_points_not_negative",
+          "value": "`profiles`.`points` >= 0"
+        },
+        "profiles_display_name_not_blank": {
+          "name": "profiles_display_name_not_blank",
+          "value": "char_length(trim(`profiles`.`display_name`)) > 0"
+        },
+        "profiles_city_not_blank": {
+          "name": "profiles_city_not_blank",
+          "value": "`profiles`.`city` is null or char_length(trim(`profiles`.`city`)) > 0"
+        },
+        "profiles_region_not_blank": {
+          "name": "profiles_region_not_blank",
+          "value": "`profiles`.`region` is null or char_length(trim(`profiles`.`region`)) > 0"
+        },
+        "profiles_country_code_format": {
+          "name": "profiles_country_code_format",
+          "value": "`profiles`.`country_code` is null or regexp_like(`profiles`.`country_code`, '^[A-Z]{2}$', 'c')"
+        }
+      }
+    },
+    "sessionInfo": {
+      "name": "sessionInfo",
+      "columns": {
+        "sessionId": {
+          "name": "sessionId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "organizerId": {
+          "name": "organizerId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locationId": {
+          "name": "locationId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sportId": {
+          "name": "sportId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sessionName": {
+          "name": "sessionName",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sessionBio": {
+          "name": "sessionBio",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "activityType": {
+          "name": "activityType",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'training'"
+        },
+        "skillLevel": {
+          "name": "skillLevel",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "startsAt": {
+          "name": "startsAt",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sessionInfo_starts_at_idx": {
+          "name": "sessionInfo_starts_at_idx",
+          "columns": [
+            "startsAt"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sessionInfo_organizer_id_fk": {
+          "name": "sessionInfo_organizer_id_fk",
+          "tableFrom": "sessionInfo",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "organizerId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sessionInfo_location_id_fk": {
+          "name": "sessionInfo_location_id_fk",
+          "tableFrom": "sessionInfo",
+          "tableTo": "location",
+          "columnsFrom": [
+            "locationId"
+          ],
+          "columnsTo": [
+            "locationId"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sessionInfo_sport_id_fk": {
+          "name": "sessionInfo_sport_id_fk",
+          "tableFrom": "sessionInfo",
+          "tableTo": "sports",
+          "columnsFrom": [
+            "sportId"
+          ],
+          "columnsTo": [
+            "sportId"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "sessionInfo_sessionId": {
+          "name": "sessionInfo_sessionId",
+          "columns": [
+            "sessionId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "sessionInfo_activity_type_value": {
+          "name": "sessionInfo_activity_type_value",
+          "value": "`sessionInfo`.`activityType` in ('training', 'friendly game', 'sparring')"
+        },
+        "sessionInfo_skill_level_value": {
+          "name": "sessionInfo_skill_level_value",
+          "value": "`sessionInfo`.`skillLevel` is null or `sessionInfo`.`skillLevel` in ('beginner', 'intermediate', 'advanced')"
+        },
+        "sessionInfo_name_not_blank": {
+          "name": "sessionInfo_name_not_blank",
+          "value": "char_length(trim(`sessionInfo`.`sessionName`)) > 0"
+        }
+      }
+    },
+    "sessionPlayers": {
+      "name": "sessionPlayers",
+      "columns": {
+        "sessionPlayersId": {
+          "name": "sessionPlayersId",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sessionId": {
+          "name": "sessionId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "playerId": {
+          "name": "playerId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sessionPlayers_session_player_idx": {
+          "name": "sessionPlayers_session_player_idx",
+          "columns": [
+            "sessionId",
+            "playerId"
+          ],
+          "isUnique": true
+        },
+        "sessionPlayers_player_id_idx": {
+          "name": "sessionPlayers_player_id_idx",
+          "columns": [
+            "playerId"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sessionPlayers_session_id_fk": {
+          "name": "sessionPlayers_session_id_fk",
+          "tableFrom": "sessionPlayers",
+          "tableTo": "sessionInfo",
+          "columnsFrom": [
+            "sessionId"
+          ],
+          "columnsTo": [
+            "sessionId"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sessionPlayers_player_id_fk": {
+          "name": "sessionPlayers_player_id_fk",
+          "tableFrom": "sessionPlayers",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "playerId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "sessionPlayers_sessionPlayersId": {
+          "name": "sessionPlayers_sessionPlayersId",
+          "columns": [
+            "sessionPlayersId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "sessionPlayers_status_value": {
+          "name": "sessionPlayers_status_value",
+          "value": "`sessionPlayers`.`status` in ('pending', 'accepted', 'declined', 'attended')"
+        }
+      }
+    },
+    "sessionPoints": {
+      "name": "sessionPoints",
+      "columns": {
+        "sessionId": {
+          "name": "sessionId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "giverId": {
+          "name": "giverId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "receiverId": {
+          "name": "receiverId",
+          "type": "char(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(utc_timestamp(3))"
+        }
+      },
+      "indexes": {
+        "sessionPoints_receiver_id_idx": {
+          "name": "sessionPoints_receiver_id_idx",
+          "columns": [
+            "receiverId"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sessionPoints_session_id_fk": {
+          "name": "sessionPoints_session_id_fk",
+          "tableFrom": "sessionPoints",
+          "tableTo": "sessionInfo",
+          "columnsFrom": [
+            "sessionId"
+          ],
+          "columnsTo": [
+            "sessionId"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sessionPoints_giver_id_fk": {
+          "name": "sessionPoints_giver_id_fk",
+          "tableFrom": "sessionPoints",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "giverId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sessionPoints_receiver_id_fk": {
+          "name": "sessionPoints_receiver_id_fk",
+          "tableFrom": "sessionPoints",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "receiverId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "sessionPoints_pk": {
+          "name": "sessionPoints_pk",
+          "columns": [
+            "sessionId",
+            "giverId",
+            "receiverId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {
+        "sessionPoints_not_self": {
+          "name": "sessionPoints_not_self",
+          "value": "`sessionPoints`.`giverId` <> `sessionPoints`.`receiverId`"
+        }
+      }
+    },
+    "sports": {
+      "name": "sports",
+      "columns": {
+        "sportId": {
+          "name": "sportId",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sportName": {
+          "name": "sportName",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sportDescription": {
+          "name": "sportDescription",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "sports_sportId": {
+          "name": "sports_sportId",
+          "columns": [
+            "sportId"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    }
+  },
+  "views": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "tables": {},
+    "indexes": {}
+  }
+}

@@ -18,7 +18,7 @@ describe('profiles schema', () => {
   it('defines exactly the expected columns', () => {
     assert.deepEqual(
       config.columns.map((c) => c.name).sort(),
-      ['bio', 'city', 'country_code', 'created_at', 'display_name', 'id', 'region', 'updated_at'],
+      ['bio', 'city', 'country_code', 'created_at', 'display_name', 'id', 'points', 'region', 'updated_at'],
     );
   });
 
@@ -38,7 +38,7 @@ describe('profiles schema', () => {
   });
 
   it('marks required columns as not null', () => {
-    for (const name of ['id', 'display_name', 'bio', 'created_at', 'updated_at']) {
+    for (const name of ['id', 'display_name', 'bio', 'created_at', 'updated_at', 'points']) {
       assert.equal(column(name).notNull, true, name);
     }
   });
@@ -67,13 +67,14 @@ describe('profiles schema', () => {
     assert.equal(column('updated_at').hasDefault, true);
   });
 
-  it('declares the four check constraints', () => {
+  it('declares the five check constraints', () => {
     assert.deepEqual(
       config.checks.map((c) => c.name).sort(),
       [
         'profiles_city_not_blank',
         'profiles_country_code_format',
         'profiles_display_name_not_blank',
+        'profiles_points_not_negative',
         'profiles_region_not_blank',
       ],
     );
