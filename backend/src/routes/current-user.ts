@@ -73,6 +73,15 @@ export function require_sign_in(request: Request, response: Response, next: Next
   });
 }
 
+// signs in when the request carries credentials, and lets anonymous requests through
+export function optional_sign_in(request: Request, response: Response, next: NextFunction) {
+  if (!request.get('authorization') && !request.get('x-user-id')) {
+    next();
+    return;
+  }
+  require_sign_in(request, response, next);
+}
+
 // also requires a profile, created with PUT /me
 export function require_user(request: Request, response: Response, next: NextFunction) {
   require_sign_in(request, response, (error?: unknown) => {
