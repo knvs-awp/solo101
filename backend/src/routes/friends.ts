@@ -27,18 +27,24 @@ friend_routes.get('/friends', require_user, async (_request, response) => {
   response.json(await db.select(public_profile_columns).from(profiles).where(inArray(profiles.id, friend_ids)));
 });
 
-// pending requests sent to the signed in user
-friend_routes.get('/friend-requests', require_user, async (_request, response) => {
-  const requests = await get_database()
-    .select({
-      friendListId: friends.friendListId,
-      userId: friends.userId,
-      displayName: profiles.display_name,
-    })
+// pending requests, with the other person's profile
+function pending_requests(column: 'userId' | 'friendId', me: string) {
+  const other = column === 'friendId' ? friends.userId : friends.friendId;
+  return get_database()
+    .select({ friendListId: friends.friendListId, profile: public_profile_columns })
     .from(friends)
-    .innerJoin(profiles, eq(profiles.id, friends.userId))
-    .where(and(eq(friends.friendId, user_id(response)), eq(friends.status, 'pending')));
-  response.json(requests);
+    .innerJoin(profiles, eq(profiles.id, other))
+    .where(and(eq(friends[column], me), eq(friends.status, 'pending')));
+}
+
+// requests sent to the signed in user
+friend_routes.get('/friend-requests', require_user, async (_request, response) => {
+  response.json(await pending_requests('friendId', user_id(response)));
+});
+
+// requests the signed in user sent that are still waiting
+friend_routes.get('/friend-requests/sent', require_user, async (_request, response) => {
+  response.json(await pending_requests('userId', user_id(response)));
 });
 
 friend_routes.post('/friend-requests', require_user, async (request, response) => {
