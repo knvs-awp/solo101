@@ -1,119 +1,158 @@
-
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Users,
-  UserRound,
   Search,
   MapPin,
   Check,
   X,
   Clock,
+  LoaderCircle,
+  Trophy,
   UserPlus,
 } from 'lucide-react';
 
-import {
-  initialFriends,
-  initialIncomingRequests,
-  initialSentRequests,
-} from './friendsData';
-
-import type { Friend, FriendRequest } from './friendsData';
+import type { profile_summary } from '@solo101/contracts';
+import { api_error, useApi } from '@/lib/api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 type FriendsTab = 'friends' | 'incoming' | 'sent';
 
+interface FriendRequest {
+  friendListId: string;
+  profile: profile_summary;
+}
+
+function matchesSearch(profile: profile_summary, search: string): boolean {
+  return [profile.display_name, profile.bio, profile.city, profile.region, profile.country_code]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .includes(search);
+}
+
 export default function FriendsPage() {
-  const [friends, setFriends] = useState<Friend[]>(initialFriends);
-  const [incomingRequests, setIncomingRequests] =
-    useState<FriendRequest[]>(initialIncomingRequests);
-  const [sentRequests] = useState<FriendRequest[]>(initialSentRequests);
+  const api = useApi();
+  const [friends, setFriends] = useState<profile_summary[]>([]);
+  const [incomingRequests, setIncomingRequests] = useState<FriendRequest[]>([]);
+  const [sentRequests, setSentRequests] = useState<FriendRequest[]>([]);
+  const [hasProfile, setHasProfile] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
   const [searchQuery, setSearchQuery] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
 
-  const filteredFriends = useMemo(() => {
-    const search = searchQuery.toLowerCase().trim();
+  // every friends route answers 404 until the player creates a profile
+  useEffect(() => {
+    Promise.all([
+      api<profile_summary[]>('/friends'),
+      api<FriendRequest[]>('/friend-requests'),
+      api<FriendRequest[]>('/friend-requests/sent'),
+    ])
+      .then(([friendList, incoming, sent]) => {
+        setFriends(friendList);
+        setIncomingRequests(incoming);
+        setSentRequests(sent);
+      })
+      .catch((cause: unknown) => {
+        if (cause instanceof api_error && cause.status === 404) {
+          setHasProfile(false);
+        } else {
+          setLoadError('Could not load your friends. Please try again later.');
+        }
+      })
+      .finally(() => setIsLoading(false));
+  }, [api]);
 
-    return friends.filter((friend) =>
-      [
-        friend.name,
-        friend.bio,
-        friend.city,
-        friend.region,
-        ...friend.sports,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(search),
-    );
-  }, [friends, searchQuery]);
+  const search = searchQuery.toLowerCase().trim();
 
-  const filteredIncomingRequests = useMemo(() => {
-    const search = searchQuery.toLowerCase().trim();
+  const filteredFriends = useMemo(
+    () => friends.filter((friend) => matchesSearch(friend, search)),
+    [friends, search],
+  );
 
-    return incomingRequests.filter((request) =>
-      [
-        request.name,
-        request.bio,
-        request.city,
-        request.region,
-        ...request.sports,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(search),
-    );
-  }, [incomingRequests, searchQuery]);
+  const filteredIncomingRequests = useMemo(
+    () => incomingRequests.filter((request) => matchesSearch(request.profile, search)),
+    [incomingRequests, search],
+  );
 
-  const filteredSentRequests = useMemo(() => {
-    const search = searchQuery.toLowerCase().trim();
+  const filteredSentRequests = useMemo(
+    () => sentRequests.filter((request) => matchesSearch(request.profile, search)),
+    [sentRequests, search],
+  );
 
-    return sentRequests.filter((request) =>
-      [
-        request.name,
-        request.bio,
-        request.city,
-        request.region,
-        ...request.sports,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(search),
-    );
-  }, [sentRequests, searchQuery]);
-
-  function handleAcceptRequest(request: FriendRequest) {
-    const newFriend: Friend = {
-      id: request.id,
-      name: request.name,
-      bio: request.bio,
-      city: request.city,
-      region: request.region,
-      sports: request.sports,
-      skillLevel: 'Not specified',
-    };
-
-    setFriends((current) => [...current, newFriend]);
-    setIncomingRequests((current) =>
-      current.filter((item) => item.id !== request.id),
-    );
-
-    setSuccessMessage(`You are now friends with ${request.name}.`);
-  }
-
-  function handleDeclineRequest(requestId: string) {
-    setIncomingRequests((current) =>
-      current.filter((request) => request.id !== requestId),
-    );
-
-    setSuccessMessage('Friend request declined.');
+  async function answerRequest(request: FriendRequest, accept: boolean) {
+    setBusyRequestId(request.friendListId);
+    setActionError('');
+    setSuccessMessage('');
+    try {
+      await api(`/friend-requests/${encodeURIComponent(request.friendListId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: accept ? 'accepted' : 'declined' }),
+      });
+      setIncomingRequests((current) =>
+        current.filter((item) => item.friendListId !== request.friendListId),
+      );
+      if (accept) {
+        setFriends((current) => [...current, request.profile]);
+      }
+      setSuccessMessage(accept
+        ? `You are now friends with ${request.profile.display_name}.`
+        : 'Friend request declined.');
+    } catch (cause) {
+      setActionError(cause instanceof api_error
+        ? `Could not answer the request: ${cause.message}.`
+        : 'Could not answer the request.');
+    } finally {
+      setBusyRequestId(null);
+    }
   }
 
   function changeTab(tab: FriendsTab) {
     setActiveTab(tab);
     setSearchQuery('');
     setSuccessMessage('');
+    setActionError('');
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
+        <span className="ml-3 text-muted-foreground">Loading friends...</span>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="rounded-xl border bg-card p-8 text-center">
+        <p className="font-medium">Unable to load friends</p>
+        <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
+      </div>
+    );
+  }
+
+  if (!hasProfile) {
+    return (
+      <div className="rounded-xl border bg-card px-6 py-12 text-center">
+        <Users className="mx-auto h-10 w-10 text-muted-foreground" />
+        <h3 className="mt-4 font-semibold">Create your profile first</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Other players need a profile to find and add you.
+        </p>
+        <Button size="lg" className="mt-4 px-4" nativeButton={false} render={<Link to="/profile" />}>
+          Go to My Profile
+        </Button>
+      </div>
+    );
   }
 
   const tabs: { id: FriendsTab; label: string; count: number }[] = [
@@ -165,7 +204,7 @@ export default function FriendsPage() {
         </div>
       </section>
 
-      {/* Success feedback */}
+      {/* Feedback */}
       {successMessage && (
         <div
           role="status"
@@ -176,202 +215,177 @@ export default function FriendsPage() {
         </div>
       )}
 
+      {actionError && (
+        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          {actionError}
+        </p>
+      )}
+
       {/* Tabs */}
       <section className="space-y-4">
         <div className="flex flex-wrap gap-2 border-b pb-3">
           {tabs.map((tab) => (
-            <button
+            <Button
               key={tab.id}
-              type="button"
+              variant={activeTab === tab.id ? 'default' : 'secondary'}
+              size="lg"
               onClick={() => changeTab(tab.id)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-secondary text-secondary-foreground hover:bg-accent'
-              }`}
+              className="px-4"
             >
               {tab.label}
-              <span className="ml-2 opacity-75">{tab.count}</span>
-            </button>
+              <span className="opacity-75">{tab.count}</span>
+            </Button>
           ))}
         </div>
 
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input
             type="search"
             aria-label="Search people"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search by name, sport, or location..."
-            className="w-full rounded-lg border bg-background py-2.5 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+            placeholder="Search by name, bio, or location..."
+            className="h-10 bg-background pl-10"
           />
         </div>
 
         {/* Friends list */}
         {activeTab === 'friends' && (
-          <div className="space-y-4">
-            {filteredFriends.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-2">
-                {filteredFriends.map((friend) => (
-                  <article
-                    key={friend.id}
-                    className="flex flex-col gap-4 rounded-xl border bg-card p-5"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        <UserRound className="h-6 w-6" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold">{friend.name}</h3>
-                        <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                          <MapPin className="h-3.5 w-3.5" />
-                          {friend.city}, {friend.region}
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="text-sm text-muted-foreground">
-                      {friend.bio}
-                    </p>
-
-                    <div className="flex flex-wrap gap-2">
-                      {friend.sports.map((sport) => (
-                        <span
-                          key={sport}
-                          className="rounded-full bg-secondary px-3 py-1 text-xs font-medium"
-                        >
-                          {sport}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="mt-auto border-t pt-3">
-                      <p className="text-xs text-muted-foreground">
-                        Skill Level: {friend.skillLevel}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={<Users className="h-10 w-10" />}
-                title="No friends found"
-                description="Try another search or connect with more players."
-              />
-            )}
-          </div>
+          filteredFriends.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredFriends.map((friend) => (
+                <article
+                  key={friend.id}
+                  className="flex flex-col gap-4 rounded-xl border bg-card p-5"
+                >
+                  <PersonDetails profile={friend} />
+                </article>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Users className="h-10 w-10" />}
+              title="No friends found"
+              description={friends.length > 0
+                ? 'Try another search.'
+                : 'Find partners and accept requests to build your friend list.'}
+            />
+          )
         )}
 
         {/* Incoming requests */}
         {activeTab === 'incoming' && (
-          <div className="space-y-4">
-            {filteredIncomingRequests.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-2">
-                {filteredIncomingRequests.map((request) => (
+          filteredIncomingRequests.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredIncomingRequests.map((request) => {
+                const isBusy = busyRequestId === request.friendListId;
+                return (
                   <article
-                    key={request.id}
+                    key={request.friendListId}
                     className="flex flex-col gap-4 rounded-xl border bg-card p-5"
                   >
-                    <PersonRequestCard request={request} />
+                    <PersonDetails profile={request.profile} />
 
-                    <div className="flex flex-wrap gap-2 border-t pt-4">
-                      <button
-                        type="button"
-                        onClick={() => handleAcceptRequest(request)}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                    <div className="mt-auto flex flex-wrap gap-2 border-t pt-4">
+                      <Button
+                        size="lg"
+                        disabled={isBusy}
+                        onClick={() => void answerRequest(request, true)}
+                        className="flex-1"
                       >
                         <Check className="h-4 w-4" />
                         Accept
-                      </button>
+                      </Button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeclineRequest(request.id)}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-accent"
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        disabled={isBusy}
+                        onClick={() => void answerRequest(request, false)}
+                        className="flex-1"
                       >
                         <X className="h-4 w-4" />
                         Decline
-                      </button>
+                      </Button>
                     </div>
                   </article>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={<UserPlus className="h-10 w-10" />}
-                title="No incoming requests"
-                description="New friend requests will appear here."
-              />
-            )}
-          </div>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<UserPlus className="h-10 w-10" />}
+              title="No incoming requests"
+              description="New friend requests will appear here."
+            />
+          )
         )}
 
         {/* Sent requests */}
         {activeTab === 'sent' && (
-          <div className="space-y-4">
-            {filteredSentRequests.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-2">
-                {filteredSentRequests.map((request) => (
-                  <article
-                    key={request.id}
-                    className="flex flex-col gap-4 rounded-xl border bg-card p-5"
-                  >
-                    <PersonRequestCard request={request} />
+          filteredSentRequests.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredSentRequests.map((request) => (
+                <article
+                  key={request.friendListId}
+                  className="flex flex-col gap-4 rounded-xl border bg-card p-5"
+                >
+                  <PersonDetails profile={request.profile} />
 
-                    <div className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
-                      <Clock className="h-4 w-4" />
-                      Request sent {request.sentAt}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={<Clock className="h-10 w-10" />}
-                title="No sent requests"
-                description="Friend requests you send will appear here."
-              />
-            )}
-          </div>
+                  <div className="mt-auto flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
+                    <Clock className="h-4 w-4" />
+                    Waiting for a reply
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Clock className="h-10 w-10" />}
+              title="No sent requests"
+              description="Friend requests you send will appear here."
+            />
+          )
         )}
       </section>
     </div>
   );
 }
 
-function PersonRequestCard({ request }: { request: FriendRequest }) {
+function PersonDetails({ profile }: { profile: profile_summary }) {
+  const initials = profile.display_name
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  const location = [profile.city, profile.region, profile.country_code].filter(Boolean).join(', ');
+
   return (
     <>
       <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <UserRound className="h-6 w-6" />
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
+          {initials}
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">{request.name}</h3>
+          <h3 className="truncate font-semibold">{profile.display_name}</h3>
           <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
             <MapPin className="h-3.5 w-3.5" />
-            {request.city}, {request.region}
+            {location || 'Location not provided'}
           </p>
         </div>
+
+        <Badge variant="outline">
+          <Trophy />
+          {profile.points} pts
+        </Badge>
       </div>
 
-      <p className="text-sm text-muted-foreground">{request.bio}</p>
-
-      <div className="flex flex-wrap gap-2">
-        {request.sports.map((sport) => (
-          <span
-            key={sport}
-            className="rounded-full bg-secondary px-3 py-1 text-xs font-medium"
-          >
-            {sport}
-          </span>
-        ))}
-      </div>
+      <p className="text-sm text-muted-foreground">{profile.bio || 'No bio yet.'}</p>
     </>
   );
 }

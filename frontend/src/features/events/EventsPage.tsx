@@ -1,46 +1,90 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CalendarDays,
   Clock,
+  LoaderCircle,
   MapPin,
   Users,
   Plus,
   Search,
   X,
   Check,
-  Pencil,
-  Trash2,
 } from 'lucide-react';
 
-import {
-  initialSessions,
-  availableSessionSports,
-  availableSessionLevels,
-} from './eventData';
+import type { activity_type, profile_response, skill_level } from '@solo101/contracts';
+import { api_error, useApi } from '@/lib/api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 
-import type { SportsSession } from './eventData';
-
-interface SessionFormData {
-  title: string;
-  sport: string;
-  description: string;
-  date: string;
-  time: string;
-  location: string;
-  skillLevel: SportsSession['skillLevel'];
-  maxParticipants: number;
+interface ApiEvent {
+  sessionId: string;
+  sessionName: string;
+  sessionBio: string;
+  activityType: activity_type;
+  skillLevel: skill_level | null;
+  startsAt: string;
+  organizerId: string;
+  organizerName: string;
+  sportId: string;
+  sportName: string;
+  locationId: string;
+  locationName: string;
+  address: string;
+  participantCount: number;
+  joined: boolean;
 }
 
+interface Sport {
+  sportId: string;
+  sportName: string;
+}
+
+interface Gym {
+  locationId: string;
+  locationName: string;
+  cityName: string;
+}
+
+// 'all' stands for an event that welcomes every skill level
+interface SessionFormData {
+  sessionName: string;
+  sportId: string;
+  sessionBio: string;
+  date: string;
+  time: string;
+  locationId: string;
+  skillLevel: skill_level | 'all';
+  activityType: activity_type;
+}
+
+const skillOptions: Record<skill_level | 'all', string> = {
+  all: 'All Levels',
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+};
+
+const activityOptions: Record<activity_type, string> = {
+  training: 'Training',
+  'friendly game': 'Friendly game',
+  sparring: 'Sparring',
+};
+
 const emptyForm: SessionFormData = {
-  title: '',
-  sport: 'Basketball',
-  description: '',
+  sessionName: '',
+  sportId: '',
+  sessionBio: '',
   date: '',
   time: '',
-  location: '',
-  skillLevel: 'All Levels',
-  maxParticipants: 6,
+  locationId: '',
+  skillLevel: 'all',
+  activityType: 'training',
 };
 
 function getToday(): string {
@@ -52,8 +96,8 @@ function getToday(): string {
   return `${year}-${month}-${day}`;
 }
 
-function formatSessionDate(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+function formatSessionDate(startsAt: string): string {
+  return new Date(startsAt).toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -61,223 +105,195 @@ function formatSessionDate(date: string): string {
   });
 }
 
+function formatSessionTime(startsAt: string): string {
+  return new Date(startsAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function errorText(cause: unknown, fallback: string): string {
+  return cause instanceof api_error ? `${fallback}: ${cause.message}.` : `${fallback}.`;
+}
+
 export default function EventsPage() {
-  const [sessions, setSessions] = useState<SportsSession[]>(initialSessions);
+  const api = useApi();
+  const [sessions, setSessions] = useState<ApiEvent[]>([]);
+  const [sports, setSports] = useState<Sport[]>([]);
+  const [gyms, setGyms] = useState<Gym[]>([]);
+  const [myId, setMyId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSport, setSelectedSport] = useState('All Sports');
-  const [selectedSkill, setSelectedSkill] = useState('All Levels');
+  const [selectedSport, setSelectedSport] = useState('all');
+  const [selectedSkill, setSelectedSkill] = useState('all');
   const [dateFilter, setDateFilter] = useState('All Upcoming');
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [formData, setFormData] = useState<SessionFormData>(emptyForm);
   const [formError, setFormError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [busySessionId, setBusySessionId] = useState<string | null>(null);
 
-  // Filter sessions based on the selected search criteria.
+  const loadSessions = useCallback(
+    () => api<ApiEvent[]>('/events').then(setSessions),
+    [api],
+  );
+
+  // a 404 from /me means the player has no profile yet, so they cannot create or join
+  useEffect(() => {
+    const me = api<profile_response>('/me').catch((cause: unknown) => {
+      if (cause instanceof api_error && cause.status === 404) return null;
+      throw cause;
+    });
+
+    Promise.all([loadSessions(), api<Sport[]>('/sports'), api<Gym[]>('/gyms'), me])
+      .then(([, sportList, gymList, profile]) => {
+        setSports(sportList);
+        setGyms([...gymList].sort((a, b) => a.locationName.localeCompare(b.locationName)));
+        setMyId(profile?.id ?? null);
+      })
+      .catch(() => setLoadError('Could not load sessions. Please try again later.'))
+      .finally(() => setIsLoading(false));
+  }, [api, loadSessions]);
+
+  const sportItems = useMemo(
+    () => Object.fromEntries(sports.map((sport) => [sport.sportId, sport.sportName])),
+    [sports],
+  );
+
+  const gymItems = useMemo(
+    () => Object.fromEntries(gyms.map((gym) => [gym.locationId, `${gym.locationName}, ${gym.cityName}`])),
+    [gyms],
+  );
+
   const filteredSessions = useMemo(() => {
-    const today = getToday();
     const nextWeek = new Date();
     nextWeek.setDate(nextWeek.getDate() + 7);
-    const nextWeekDate = [
-      nextWeek.getFullYear(),
-      String(nextWeek.getMonth() + 1).padStart(2, '0'),
-      String(nextWeek.getDate()).padStart(2, '0'),
-    ].join('-');
+    const search = searchQuery.toLowerCase().trim();
 
     return sessions.filter((session) => {
-      const search = searchQuery.toLowerCase().trim();
-
       const matchesSearch =
-        session.title.toLowerCase().includes(search) ||
-        session.sport.toLowerCase().includes(search) ||
-        session.location.toLowerCase().includes(search) ||
-        session.host.toLowerCase().includes(search);
+        session.sessionName.toLowerCase().includes(search) ||
+        session.sportName.toLowerCase().includes(search) ||
+        session.locationName.toLowerCase().includes(search) ||
+        session.organizerName.toLowerCase().includes(search);
 
-      const matchesSport =
-        selectedSport === 'All Sports' ||
-        session.sport === selectedSport;
+      const matchesSport = selectedSport === 'all' || session.sportId === selectedSport;
 
       const matchesSkill =
-        selectedSkill === 'All Levels' ||
-        session.skillLevel === selectedSkill ||
-        session.skillLevel === 'All Levels';
+        selectedSkill === 'all' ||
+        session.skillLevel === null ||
+        session.skillLevel === selectedSkill;
 
       const matchesDate =
-        dateFilter === 'All Upcoming' ||
-        (dateFilter === 'Next 7 Days' &&
-          session.date >= today &&
-          session.date <= nextWeekDate);
+        dateFilter === 'All Upcoming' || new Date(session.startsAt) <= nextWeek;
 
-      return (
-        session.date >= today &&
-        matchesSearch &&
-        matchesSport &&
-        matchesSkill &&
-        matchesDate
-      );
-    }).sort((a, b) => a.date.localeCompare(b.date));
+      return matchesSearch && matchesSport && matchesSkill && matchesDate;
+    });
   }, [sessions, searchQuery, selectedSport, selectedSkill, dateFilter]);
 
   const hasActiveFilters =
     searchQuery !== '' ||
-    selectedSport !== 'All Sports' ||
-    selectedSkill !== 'All Levels' ||
+    selectedSport !== 'all' ||
+    selectedSkill !== 'all' ||
     dateFilter !== 'All Upcoming';
 
   function clearFilters() {
     setSearchQuery('');
-    setSelectedSport('All Sports');
-    setSelectedSkill('All Levels');
+    setSelectedSport('all');
+    setSelectedSkill('all');
     setDateFilter('All Upcoming');
   }
 
-  // Update a field in the create-session form.
-  function handleFormChange(
-    field: keyof SessionFormData,
-    value: string | number,
-  ) {
-    setFormData((current) => ({
-      ...current,
-      [field]: value,
-    }));
+  function handleFormChange<K extends keyof SessionFormData>(field: K, value: SessionFormData[K]) {
+    setFormData((current) => ({ ...current, [field]: value }));
   }
 
-    // Add a new session to the local session list.
-    function handleSaveSession(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setFormError('');
-        setSuccessMessage('');
-
-        if (formData.date < getToday()) {
-            setFormError('Please choose today or a future date.');
-            return;
-        }
-
-        if (
-            formData.maxParticipants < 2 ||
-            formData.maxParticipants > 100
-        ) {
-            setFormError('Maximum participants must be between 2 and 100.');
-            return;
-        }
-
-        if (editingSessionId) {
-            setSessions((current) =>
-            current.map((session) =>
-                session.id === editingSessionId
-                ? {
-                    ...session,
-                    ...formData,
-                    }
-                : session,
-            ),
-            );
-
-            setSuccessMessage('Your session has been updated successfully.');
-        } else {
-            const newSession: SportsSession = {
-            id: `session-${Date.now()}`,
-            ...formData,
-            host: 'You',
-            participants: 1,
-            isJoined: true,
-            isHost: true,
-            };
-
-            setSessions((current) => [newSession, ...current]);
-            clearFilters();
-
-            setSuccessMessage('Your session has been created successfully.');
-        }
-
-        setFormData(emptyForm);
-        setEditingSessionId(null);
-        setShowCreateForm(false);
-    }
-
-    function handleEditSession(session: SportsSession) {
-        setEditingSessionId(session.id);
-
-        setFormData({
-            title: session.title,
-            sport: session.sport,
-            description: session.description,
-            date: session.date,
-            time: session.time,
-            location: session.location,
-            skillLevel: session.skillLevel,
-            maxParticipants: session.maxParticipants,
-        });
-
-        setFormError('');
-        setSuccessMessage('');
-        setShowCreateForm(true);
-
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function handleDeleteSession(sessionId: string) {
-        const confirmed = window.confirm(
-            'Are you sure you want to delete this session? This action cannot be undone.',
-        );
-
-        if (!confirmed) return;
-
-        setSessions((current) =>
-            current.filter((session) => session.id !== sessionId),
-        );
-
-        if (editingSessionId === sessionId) {
-            setEditingSessionId(null);
-            setFormData(emptyForm);
-            setShowCreateForm(false);
-        }
-
-        setSuccessMessage('Your session has been deleted successfully.');
-        setFormError('');
-    }
-
-  // Join a session if there is still room.
-  function handleJoinSession(sessionId: string) {
-    setSessions((current) =>
-      current.map((session) => {
-        if (session.id !== sessionId) return session;
-
-        if (
-          session.isJoined ||
-          session.participants >= session.maxParticipants
-        ) {
-          return session;
-        }
-
-        return {
-          ...session,
-          participants: session.participants + 1,
-          isJoined: true,
-        };
-      }),
-    );
-
-    setSuccessMessage('Your session participation has been updated.');
+  function closeForm() {
+    setShowCreateForm(false);
+    setFormData(emptyForm);
+    setFormError('');
   }
 
-  // Leave a session that the current user has joined.
-  function handleLeaveSession(sessionId: string) {
-    setSessions((current) =>
-      current.map((session) => {
-        if (session.id !== sessionId || !session.isJoined || session.isHost) {
-          return session;
-        }
+  async function handleCreateSession(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError('');
+    setSuccessMessage('');
 
-        return {
-          ...session,
-          participants: Math.max(0, session.participants - 1),
-          isJoined: false,
-        };
-      }),
+    if (!formData.sportId) {
+      setFormError('Please choose a sport.');
+      return;
+    }
+    if (!formData.locationId) {
+      setFormError('Please choose a location.');
+      return;
+    }
+    const startsAt = new Date(`${formData.date}T${formData.time}`);
+    if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() < Date.now()) {
+      setFormError('Please choose a date and time in the future.');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await api('/events', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionName: formData.sessionName.trim(),
+          sessionBio: formData.sessionBio.trim(),
+          sportId: formData.sportId,
+          locationId: formData.locationId,
+          activityType: formData.activityType,
+          skillLevel: formData.skillLevel === 'all' ? null : formData.skillLevel,
+          startsAt: startsAt.toISOString(),
+        }),
+      });
+      await loadSessions();
+      clearFilters();
+      closeForm();
+      setSuccessMessage('Your session has been created successfully.');
+    } catch (cause) {
+      setFormError(errorText(cause, 'Could not create the session'));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  // joining and leaving update the card in place
+  async function handleParticipation(session: ApiEvent, join: boolean) {
+    setBusySessionId(session.sessionId);
+    setActionError('');
+    setSuccessMessage('');
+    try {
+      await api(`/events/${session.sessionId}/participants${join ? '' : '/me'}`, {
+        method: join ? 'POST' : 'DELETE',
+      });
+      setSessions((current) => current.map((item) => item.sessionId === session.sessionId
+        ? { ...item, joined: join, participantCount: item.participantCount + (join ? 1 : -1) }
+        : item));
+      setSuccessMessage(join ? `You joined ${session.sessionName}.` : `You left ${session.sessionName}.`);
+    } catch (cause) {
+      setActionError(errorText(cause, join ? 'Could not join the session' : 'Could not leave the session'));
+    } finally {
+      setBusySessionId(null);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
+        <span className="ml-3 text-muted-foreground">Loading sessions...</span>
+      </div>
     );
+  }
 
-    setSuccessMessage('You have left the session.');
+  if (loadError) {
+    return (
+      <div className="rounded-xl border bg-card p-8 text-center">
+        <p className="font-medium">Unable to load sessions</p>
+        <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
+      </div>
+    );
   }
 
   return (
@@ -292,23 +308,18 @@ export default function EventsPage() {
           </p>
         </div>
 
-        <button
-            type="button"
-            onClick={() => {
-                if (showCreateForm) {
-                    setShowCreateForm(false);
-                    setEditingSessionId(null);
-                    setFormData(emptyForm);
-                } else {
-                    setShowCreateForm(true);
-                    setEditingSessionId(null);
-                    setFormData(emptyForm);
-                }
-
-                setFormError('');
-                setSuccessMessage('');
-            }}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        <Button
+          size="lg"
+          className="px-4"
+          disabled={!myId}
+          onClick={() => {
+            if (showCreateForm) {
+              closeForm();
+            } else {
+              setShowCreateForm(true);
+            }
+            setSuccessMessage('');
+          }}
         >
           {showCreateForm ? (
             <X className="h-4 w-4" />
@@ -316,10 +327,17 @@ export default function EventsPage() {
             <Plus className="h-4 w-4" />
           )}
           {showCreateForm ? 'Close Form' : 'Create Session'}
-        </button>
+        </Button>
       </section>
 
-      {/* Success feedback */}
+      {!myId && (
+        <div className="rounded-lg border bg-card p-3 text-sm text-muted-foreground">
+          <Link to="/profile" className="font-medium text-primary hover:underline">Create your profile</Link>{' '}
+          to create and join sessions.
+        </div>
+      )}
+
+      {/* Feedback */}
       {successMessage && (
         <div
           role="status"
@@ -330,13 +348,17 @@ export default function EventsPage() {
         </div>
       )}
 
+      {actionError && (
+        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          {actionError}
+        </p>
+      )}
+
       {/* Create session form */}
       {showCreateForm && (
         <section className="space-y-5 rounded-xl border bg-card p-5 sm:p-6">
           <div>
-            <h3 className="text-lg font-semibold">
-                {editingSessionId ? 'Edit Session' : 'Create a Session'}
-            </h3>
+            <h3 className="text-lg font-semibold">Create a Session</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Provide the details for your upcoming sports activity.
             </p>
@@ -348,170 +370,143 @@ export default function EventsPage() {
             </p>
           )}
 
-          <form onSubmit={handleSaveSession} className="space-y-5">
+          <form onSubmit={handleCreateSession} className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
-                <label htmlFor="session-title" className="text-sm font-medium">
-                  Session Title
-                </label>
-                <input
+                <Label htmlFor="session-title">Session Title</Label>
+                <Input
                   id="session-title"
                   required
                   maxLength={100}
-                  value={formData.title}
-                  onChange={(event) =>
-                    handleFormChange('title', event.target.value)
-                  }
-                  placeholder="e.g. Weekend Basketball Game"
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  value={formData.sessionName}
+                  onChange={(event) => handleFormChange('sessionName', event.target.value)}
+                  placeholder="e.g. Weekend Tennis Game"
+                  className="h-10 bg-background"
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-sport" className="text-sm font-medium">
-                  Sport
-                </label>
-                <select
-                  id="session-sport"
-                  value={formData.sport}
-                  onChange={(event) =>
-                    handleFormChange('sport', event.target.value)
-                  }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                <Label htmlFor="session-sport">Sport</Label>
+                <Select
+                  items={sportItems}
+                  value={formData.sportId || null}
+                  onValueChange={(value) => value && handleFormChange('sportId', value)}
                 >
-                  {availableSessionSports.map((sport) => (
-                    <option key={sport} value={sport}>{sport}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="session-sport" className="h-10! w-full bg-background px-3">
+                    <SelectValue placeholder="Choose a sport" />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {sports.map((sport) => (
+                      <SelectItem key={sport.sportId} value={sport.sportId}>{sport.sportName}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-skill" className="text-sm font-medium">
-                  Skill Level
-                </label>
-                <select
-                  id="session-skill"
+                <Label htmlFor="session-activity">Activity Type</Label>
+                <Select
+                  items={activityOptions}
+                  value={formData.activityType}
+                  onValueChange={(value) => value && handleFormChange('activityType', value as activity_type)}
+                >
+                  <SelectTrigger id="session-activity" className="h-10! w-full bg-background px-3">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {Object.entries(activityOptions).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="session-skill">Skill Level</Label>
+                <Select
+                  items={skillOptions}
                   value={formData.skillLevel}
-                  onChange={(event) =>
-                    handleFormChange(
-                      'skillLevel',
-                      event.target.value as SessionFormData['skillLevel'],
-                    )
-                  }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  onValueChange={(value) => value && handleFormChange('skillLevel', value as SessionFormData['skillLevel'])}
                 >
-                  {availableSessionLevels.map((level) => (
-                    <option key={level} value={level}>{level}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="session-skill" className="h-10! w-full bg-background px-3">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {Object.entries(skillOptions).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-date" className="text-sm font-medium">
-                  Date
-                </label>
-                <input
+                <Label htmlFor="session-location">Location</Label>
+                <Select
+                  items={gymItems}
+                  value={formData.locationId || null}
+                  onValueChange={(value) => value && handleFormChange('locationId', value)}
+                >
+                  <SelectTrigger id="session-location" className="h-10! w-full bg-background px-3">
+                    <SelectValue placeholder="Choose a gym" />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false} className="max-h-72">
+                    {gyms.map((gym) => (
+                      <SelectItem key={gym.locationId} value={gym.locationId}>
+                        {gym.locationName}, {gym.cityName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="session-date">Date</Label>
+                <Input
                   id="session-date"
                   type="date"
                   required
                   min={getToday()}
                   value={formData.date}
-                  onChange={(event) =>
-                    handleFormChange('date', event.target.value)
-                  }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  onChange={(event) => handleFormChange('date', event.target.value)}
+                  className="h-10 bg-background"
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-time" className="text-sm font-medium">
-                  Time
-                </label>
-                <input
+                <Label htmlFor="session-time">Time</Label>
+                <Input
                   id="session-time"
                   type="time"
                   required
                   value={formData.time}
-                  onChange={(event) =>
-                    handleFormChange('time', event.target.value)
-                  }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="session-location" className="text-sm font-medium">
-                  Location
-                </label>
-                <input
-                  id="session-location"
-                  required
-                  maxLength={150}
-                  value={formData.location}
-                  onChange={(event) =>
-                    handleFormChange('location', event.target.value)
-                  }
-                  placeholder="Enter a venue or address"
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="session-capacity" className="text-sm font-medium">
-                  Maximum Participants
-                </label>
-                <input
-                  id="session-capacity"
-                  type="number"
-                  required
-                  min={2}
-                  max={100}
-                  value={formData.maxParticipants}
-                  onChange={(event) =>
-                    handleFormChange('maxParticipants', Number(event.target.value))
-                  }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  onChange={(event) => handleFormChange('time', event.target.value)}
+                  className="h-10 bg-background"
                 />
               </div>
 
               <div className="space-y-2 sm:col-span-2">
-                <label htmlFor="session-description" className="text-sm font-medium">
-                  Description
-                </label>
-                <textarea
+                <Label htmlFor="session-description">Description</Label>
+                <Textarea
                   id="session-description"
                   rows={3}
                   maxLength={500}
-                  value={formData.description}
-                  onChange={(event) =>
-                    handleFormChange('description', event.target.value)
-                  }
+                  value={formData.sessionBio}
+                  onChange={(event) => handleFormChange('sessionBio', event.target.value)}
                   placeholder="Tell potential participants what to expect..."
-                  className="w-full resize-none rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  className="resize-none bg-background"
                 />
               </div>
             </div>
 
             <div className="flex flex-col-reverse justify-end gap-3 border-t pt-4 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => {
-                    setShowCreateForm(false);
-                    setFormData(emptyForm);
-                    setEditingSessionId(null);
-                    setFormError('');
-                }}
-                className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-accent"
-              >
+              <Button variant="outline" size="lg" className="px-4" onClick={closeForm} disabled={isSaving}>
                 Cancel
-              </button>
+              </Button>
 
-              <button
-                type="submit"
-                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              >
-                {editingSessionId ? 'Save Changes' : 'Create Session'}
-              </button>
+              <Button type="submit" size="lg" className="px-4" disabled={isSaving}>
+                {isSaving && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                {isSaving ? 'Creating...' : 'Create Session'}
+              </Button>
             </div>
           </form>
         </section>
@@ -524,77 +519,72 @@ export default function EventsPage() {
           <h3 className="font-semibold">Find a Session</h3>
         </div>
 
-        <input
+        <Input
           type="search"
           aria-label="Search sessions"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder="Search by title, sport, host, or location..."
-          className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+          className="h-10 bg-background"
         />
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
-            <label htmlFor="event-sport-filter" className="text-sm font-medium">
-              Sport
-            </label>
-            <select
-              id="event-sport-filter"
+            <Label htmlFor="event-sport-filter">Sport</Label>
+            <Select
+              items={{ all: 'All Sports', ...sportItems }}
               value={selectedSport}
-              onChange={(event) => setSelectedSport(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+              onValueChange={(value) => setSelectedSport(value ?? 'all')}
             >
-              <option>All Sports</option>
-              {availableSessionSports.map((sport) => (
-                <option key={sport}>{sport}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="event-skill-filter" className="text-sm font-medium">
-              Skill Level
-            </label>
-            <select
-              id="event-skill-filter"
-              value={selectedSkill}
-              onChange={(event) => setSelectedSkill(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option>All Levels</option>
-              {availableSessionLevels
-                .filter((level) => level !== 'All Levels')
-                .map((level) => (
-                  <option key={level}>{level}</option>
+              <SelectTrigger id="event-sport-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectItem value="all">All Sports</SelectItem>
+                {sports.map((sport) => (
+                  <SelectItem key={sport.sportId} value={sport.sportId}>{sport.sportName}</SelectItem>
                 ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="event-date-filter" className="text-sm font-medium">
-              Date
-            </label>
-            <select
-              id="event-date-filter"
-              value={dateFilter}
-              onChange={(event) => setDateFilter(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+            <Label htmlFor="event-skill-filter">Skill Level</Label>
+            <Select
+              items={skillOptions}
+              value={selectedSkill}
+              onValueChange={(value) => setSelectedSkill(value ?? 'all')}
             >
-              <option>All Upcoming</option>
-              <option>Next 7 Days</option>
-            </select>
+              <SelectTrigger id="event-skill-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {Object.entries(skillOptions).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="event-date-filter">Date</Label>
+            <Select value={dateFilter} onValueChange={(value) => setDateFilter(value ?? 'All Upcoming')}>
+              <SelectTrigger id="event-date-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectItem value="All Upcoming">All Upcoming</SelectItem>
+                <SelectItem value="Next 7 Days">Next 7 Days</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
         {hasActiveFilters && (
           <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="text-sm font-medium text-primary hover:underline"
-            >
+            <Button variant="link" onClick={clearFilters} className="h-auto p-0">
               Clear Filters
-            </button>
+            </Button>
           </div>
         )}
       </section>
@@ -609,33 +599,35 @@ export default function EventsPage() {
             </p>
           </div>
 
-          <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-sm font-medium">
+          <Badge variant="secondary">
             {filteredSessions.length} {filteredSessions.length === 1 ? 'Session' : 'Sessions'}
-          </span>
+          </Badge>
         </div>
 
         {filteredSessions.length > 0 ? (
           <div className="grid gap-4 lg:grid-cols-2">
             {filteredSessions.map((session) => {
-              const isFull = session.participants >= session.maxParticipants;
+              const isHost = session.organizerId === myId;
+              const isBusy = busySessionId === session.sessionId;
 
               return (
                 <article
-                  key={session.id}
+                  key={session.sessionId}
                   className="flex flex-col gap-4 rounded-xl border bg-card p-5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                        {session.sport}
-                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant="secondary">{session.sportName}</Badge>
+                        <Badge variant="outline">{activityOptions[session.activityType]}</Badge>
+                      </div>
 
                       <h4 className="mt-3 text-lg font-semibold">
-                        {session.title}
+                        {session.sessionName}
                       </h4>
 
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Hosted by {session.host}
+                        Hosted by {isHost ? 'you' : session.organizerName}
                       </p>
                     </div>
 
@@ -643,79 +635,62 @@ export default function EventsPage() {
                   </div>
 
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    {session.description || 'No description provided.'}
+                    {session.sessionBio || 'No description provided.'}
                   </p>
 
                   <div className="grid gap-3 text-sm sm:grid-cols-2">
                     <p className="flex items-center gap-2 text-muted-foreground">
                       <CalendarDays className="h-4 w-4 shrink-0" />
-                      {formatSessionDate(session.date)}
+                      {formatSessionDate(session.startsAt)}
                     </p>
 
                     <p className="flex items-center gap-2 text-muted-foreground">
                       <Clock className="h-4 w-4 shrink-0" />
-                      {session.time}
+                      {formatSessionTime(session.startsAt)}
                     </p>
 
                     <p className="flex items-center gap-2 text-muted-foreground sm:col-span-2">
                       <MapPin className="h-4 w-4 shrink-0" />
-                      {session.location}
+                      <span>
+                        {session.locationName}, {session.address}
+                      </span>
+                      <Link to={`/gyms?gym=${session.locationId}`} className="shrink-0 font-medium text-primary hover:underline">
+                        View on map
+                      </Link>
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
                     <div className="space-y-1">
-                      <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
-                        {session.skillLevel}
-                      </span>
+                      <Badge variant="outline">{skillOptions[session.skillLevel ?? 'all']}</Badge>
 
                       <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <Users className="h-4 w-4" />
-                        {session.participants} / {session.maxParticipants} participants
+                        {session.participantCount} {session.participantCount === 1 ? 'participant' : 'participants'}
                       </p>
                     </div>
 
-                    {session.isHost ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium">
-                            You're hosting
-                            </span>
-
-                            <button
-                            type="button"
-                            onClick={() => handleEditSession(session)}
-                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent"
-                            >
-                            <Pencil className="h-4 w-4" />
-                            Edit
-                            </button>
-
-                            <button
-                            type="button"
-                            onClick={() => handleDeleteSession(session.id)}
-                            className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"
-                            >
-                            <Trash2 className="h-4 w-4" />
-                            Delete
-                            </button>
-                        </div>
-                    ) : session.isJoined ? (
-                      <button
-                        type="button"
-                        onClick={() => handleLeaveSession(session.id)}
-                        className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-accent"
+                    {isHost ? (
+                      <Badge variant="secondary">You're hosting</Badge>
+                    ) : session.joined ? (
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        className="px-4"
+                        disabled={isBusy}
+                        onClick={() => void handleParticipation(session, false)}
                       >
                         Leave Session
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleJoinSession(session.id)}
-                        disabled={isFull}
-                        className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                      <Button
+                        size="lg"
+                        className="px-4"
+                        disabled={isBusy || !myId}
+                        onClick={() => void handleParticipation(session, true)}
                       >
-                        {isFull ? 'Session Full' : 'Join Session'}
-                      </button>
+                        Join Session
+                      </Button>
                     )}
                   </div>
                 </article>
@@ -729,13 +704,9 @@ export default function EventsPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               Try adjusting your filters or create a new session.
             </p>
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
+            <Button onClick={clearFilters} size="lg" className="mt-4 px-4">
               Clear Filters
-            </button>
+            </Button>
           </div>
         )}
       </section>

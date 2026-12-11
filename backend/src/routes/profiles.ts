@@ -1,12 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import { and, asc, count, desc, eq, gte, inArray, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, inArray, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import { get_database } from '../db/client.js';
 import {
   activity_types, badgeList, badges, friends, partner_types, profileSports, profiles, sessionInfo,
   sessionPlayers, sessionPoints, skill_levels, sports,
 } from '../db/schema.js';
-import { require_user, user_id } from './current-user.js';
+import { auth_sub, existing_user_id, require_sign_in, require_user, user_id } from './current-user.js';
 import { bad_request } from './errors.js';
 import {
   body_of, nullable_text, one_of, optional_text, path_param, query_one_of, query_text, required_text,
@@ -14,8 +15,13 @@ import {
 
 export const profile_routes = Router();
 
+// every column except auth_sub
+const { auth_sub: _auth_sub, ...public_columns } = getTableColumns(profiles);
+export const public_profile_columns = public_columns;
+
 async function find_profile(id: string) {
-  const [profile] = await get_database().select().from(profiles).where(eq(profiles.id, id)).limit(1);
+  const [profile] = await get_database().select(public_profile_columns).from(profiles)
+    .where(eq(profiles.id, id)).limit(1);
   return profile;
 }
 
@@ -79,8 +85,8 @@ profile_routes.get('/me', require_user, async (_request, response) => {
   response.json(profile);
 });
 
-// the first save creates the profile, and later saves replace the editable fields
-profile_routes.put('/me', require_user, async (request, response) => {
+// the first save creates the profile
+profile_routes.put('/me', require_sign_in, async (request, response) => {
   const body = body_of(request);
   const country_code = nullable_text(body, 'country_code', 2);
   if (country_code !== null && !/^[A-Z]{2}$/.test(country_code)) {
@@ -95,11 +101,11 @@ profile_routes.put('/me', require_user, async (request, response) => {
   };
   const played = parse_sports(body['sports']);
 
-  const id = user_id(response);
+  const id = existing_user_id(response) ?? randomUUID();
   await get_database().transaction(async (tx) => {
     await tx
       .insert(profiles)
-      .values({ id, ...fields })
+      .values({ id, ...fields, auth_sub: auth_sub(response) ?? null })
       .onDuplicateKeyUpdate({ set: { ...fields, updated_at: new Date() } });
 
     if (played) {
@@ -149,7 +155,7 @@ profile_routes.get('/matches', require_user, async (request, response) => {
 
   const candidates = await get_database()
     .select({
-      profile: profiles,
+      profile: public_profile_columns,
       sportId: profileSports.sportId,
       sportName: sports.sportName,
       skillLevel: profileSports.skillLevel,

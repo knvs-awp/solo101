@@ -22,7 +22,10 @@ export const profiles = mysqlTable('profiles', {
   updated_at: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().default(sql`(utc_timestamp(3))`),
   // participants give each other points after confirmed attendance
   points: int('points').notNull().default(0),
+  // auth0 user id, never returned by the api
+  auth_sub: varchar('auth_sub', { length: 128 }),
 }, (table) => [
+  uniqueIndex('profiles_auth_sub_idx').on(table.auth_sub),
   check('profiles_points_not_negative', sql`${table.points} >= 0`),
   check('profiles_display_name_not_blank', sql`char_length(trim(${table.display_name})) > 0`),
   check('profiles_city_not_blank', sql`${table.city} is null or char_length(trim(${table.city})) > 0`),

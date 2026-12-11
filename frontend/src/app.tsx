@@ -10,6 +10,7 @@ import AchievementsPage from './features/achievements/AchievementsPage';
 import GymsPage from './features/gyms/GymsPage';
 import LoginPage from './features/auth/LoginPage';
 import RegisterPage from './features/auth/RegisterPage';
+import { AuthProvider, RequireAuth } from './lib/auth';
 
 // Temporary placeholder page
 function PlaceholderPage({ title }: { title: string }) {
@@ -30,52 +31,54 @@ function NotFoundPage() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Main application routes */}
-        <Route element={<AppLayout />}>
-          <Route
-            path="/"
-            element={<HomePage />}
-          />
+      <AuthProvider>
+        <Routes>
+          {/* Main application routes */}
+          <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+            <Route
+              path="/"
+              element={<HomePage />}
+            />
 
-          <Route
-            path="/matches"
-            element={<MatchesPage />}
-          />
+            <Route
+              path="/matches"
+              element={<MatchesPage />}
+            />
 
-          <Route
-            path="/events"
-            element={<EventsPage />}
-          />
+            <Route
+              path="/events"
+              element={<EventsPage />}
+            />
 
-          <Route 
-            path="friends"
-            element={<FriendsPage />}
-          />
+            <Route 
+              path="friends"
+              element={<FriendsPage />}
+            />
 
-          <Route 
-            path="achievements"
-            element={<AchievementsPage />}
-          />
+            <Route 
+              path="achievements"
+              element={<AchievementsPage />}
+            />
 
-          <Route
-            path="gyms"
-            element={<GymsPage />}
-          />
+            <Route
+              path="gyms"
+              element={<GymsPage />}
+            />
 
-          <Route
-            path="/profile"
-            element={<ProfilePage />}
-          />
-        </Route>
+            <Route
+              path="/profile"
+              element={<ProfilePage />}
+            />
+          </Route>
 
-        {/* Authentication routes (without main application layout) */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+          {/* Authentication routes (without main application layout) */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
-        {/* Unknown routes */}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+          {/* Unknown routes */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
