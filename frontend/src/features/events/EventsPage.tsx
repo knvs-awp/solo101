@@ -22,6 +22,12 @@ import {
 
 import type { SportsSession } from './eventData';
 import { initialGyms } from '../gyms/gymsData';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 
 const gymsById = new Map(initialGyms.map((gym) => [gym.id, gym]));
 
@@ -154,6 +160,11 @@ export default function EventsPage() {
 
         if (formData.date < getToday()) {
             setFormError('Please choose today or a future date.');
+            return;
+        }
+
+        if (!formData.gymId) {
+            setFormError('Please choose a gym.');
             return;
         }
 
@@ -296,8 +307,9 @@ export default function EventsPage() {
           </p>
         </div>
 
-        <button
-            type="button"
+        <Button
+            size="lg"
+            className="px-4"
             onClick={() => {
                 if (showCreateForm) {
                     setShowCreateForm(false);
@@ -312,7 +324,6 @@ export default function EventsPage() {
                 setFormError('');
                 setSuccessMessage('');
             }}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
           {showCreateForm ? (
             <X className="h-4 w-4" />
@@ -320,7 +331,7 @@ export default function EventsPage() {
             <Plus className="h-4 w-4" />
           )}
           {showCreateForm ? 'Close Form' : 'Create Session'}
-        </button>
+        </Button>
       </section>
 
       {/* Success feedback */}
@@ -355,10 +366,8 @@ export default function EventsPage() {
           <form onSubmit={handleSaveSession} className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
-                <label htmlFor="session-title" className="text-sm font-medium">
-                  Session Title
-                </label>
-                <input
+                <Label htmlFor="session-title">Session Title</Label>
+                <Input
                   id="session-title"
                   required
                   maxLength={100}
@@ -367,54 +376,49 @@ export default function EventsPage() {
                     handleFormChange('title', event.target.value)
                   }
                   placeholder="e.g. Weekend Basketball Game"
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  className="h-10 bg-background"
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-sport" className="text-sm font-medium">
-                  Sport
-                </label>
-                <select
-                  id="session-sport"
+                <Label htmlFor="session-sport">Sport</Label>
+                <Select
                   value={formData.sport}
-                  onChange={(event) =>
-                    handleFormChange('sport', event.target.value)
-                  }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  onValueChange={(value) => value && handleFormChange('sport', value)}
                 >
-                  {availableSessionSports.map((sport) => (
-                    <option key={sport} value={sport}>{sport}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="session-sport" className="h-10! w-full bg-background px-3">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {availableSessionSports.map((sport) => (
+                      <SelectItem key={sport} value={sport}>{sport}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-skill" className="text-sm font-medium">
-                  Skill Level
-                </label>
-                <select
-                  id="session-skill"
+                <Label htmlFor="session-skill">Skill Level</Label>
+                <Select
                   value={formData.skillLevel}
-                  onChange={(event) =>
-                    handleFormChange(
-                      'skillLevel',
-                      event.target.value as SessionFormData['skillLevel'],
-                    )
+                  onValueChange={(value) =>
+                    value && handleFormChange('skillLevel', value as SessionFormData['skillLevel'])
                   }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
                 >
-                  {availableSessionLevels.map((level) => (
-                    <option key={level} value={level}>{level}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="session-skill" className="h-10! w-full bg-background px-3">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {availableSessionLevels.map((level) => (
+                      <SelectItem key={level} value={level}>{level}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-date" className="text-sm font-medium">
-                  Date
-                </label>
-                <input
+                <Label htmlFor="session-date">Date</Label>
+                <Input
                   id="session-date"
                   type="date"
                   required
@@ -423,15 +427,13 @@ export default function EventsPage() {
                   onChange={(event) =>
                     handleFormChange('date', event.target.value)
                   }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  className="h-10 bg-background"
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-time" className="text-sm font-medium">
-                  Time
-                </label>
-                <input
+                <Label htmlFor="session-time">Time</Label>
+                <Input
                   id="session-time"
                   type="time"
                   required
@@ -439,39 +441,38 @@ export default function EventsPage() {
                   onChange={(event) =>
                     handleFormChange('time', event.target.value)
                   }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  className="h-10 bg-background"
                 />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-location" className="text-sm font-medium">
-                  Location
-                </label>
-                <select
-                  id="session-location"
+                <Label htmlFor="session-location">Location</Label>
+                <Select
                   required
-                  value={formData.gymId}
-                  onChange={(event) =>
-                    handleFormChange('gymId', event.target.value)
-                  }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  value={formData.gymId || null}
+                  onValueChange={(value) => value && handleFormChange('gymId', value)}
                 >
-                  <option value="" disabled>
-                    Choose a gym
-                  </option>
-                  {initialGyms.map((gym) => (
-                    <option key={gym.id} value={gym.id}>
-                      {gym.name}, {gym.city}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="session-location" className="h-10! w-full bg-background px-3">
+                    <SelectValue placeholder="Choose a gym">
+                      {(value: string | null) => {
+                        const gym = value ? gymsById.get(value) : undefined;
+                        return gym ? `${gym.name}, ${gym.city}` : 'Choose a gym';
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false} className="max-h-72">
+                    {initialGyms.map((gym) => (
+                      <SelectItem key={gym.id} value={gym.id}>
+                        {gym.name}, {gym.city}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="session-capacity" className="text-sm font-medium">
-                  Maximum Participants
-                </label>
-                <input
+                <Label htmlFor="session-capacity">Maximum Participants</Label>
+                <Input
                   id="session-capacity"
                   type="number"
                   required
@@ -481,15 +482,13 @@ export default function EventsPage() {
                   onChange={(event) =>
                     handleFormChange('maxParticipants', Number(event.target.value))
                   }
-                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  className="h-10 bg-background"
                 />
               </div>
 
               <div className="space-y-2 sm:col-span-2">
-                <label htmlFor="session-description" className="text-sm font-medium">
-                  Description
-                </label>
-                <textarea
+                <Label htmlFor="session-description">Description</Label>
+                <Textarea
                   id="session-description"
                   rows={3}
                   maxLength={500}
@@ -498,31 +497,29 @@ export default function EventsPage() {
                     handleFormChange('description', event.target.value)
                   }
                   placeholder="Tell potential participants what to expect..."
-                  className="w-full resize-none rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+                  className="resize-none bg-background"
                 />
               </div>
             </div>
 
             <div className="flex flex-col-reverse justify-end gap-3 border-t pt-4 sm:flex-row">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="lg"
+                className="px-4"
                 onClick={() => {
                     setShowCreateForm(false);
                     setFormData(emptyForm);
                     setEditingSessionId(null);
                     setFormError('');
                 }}
-                className="rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-accent"
               >
                 Cancel
-              </button>
+              </Button>
 
-              <button
-                type="submit"
-                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              >
+              <Button type="submit" size="lg" className="px-4">
                 {editingSessionId ? 'Save Changes' : 'Create Session'}
-              </button>
+              </Button>
             </div>
           </form>
         </section>
@@ -535,77 +532,67 @@ export default function EventsPage() {
           <h3 className="font-semibold">Find a Session</h3>
         </div>
 
-        <input
+        <Input
           type="search"
           aria-label="Search sessions"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder="Search by title, sport, host, or location..."
-          className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+          className="h-10 bg-background"
         />
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
-            <label htmlFor="event-sport-filter" className="text-sm font-medium">
-              Sport
-            </label>
-            <select
-              id="event-sport-filter"
-              value={selectedSport}
-              onChange={(event) => setSelectedSport(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option>All Sports</option>
-              {availableSessionSports.map((sport) => (
-                <option key={sport}>{sport}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="event-skill-filter" className="text-sm font-medium">
-              Skill Level
-            </label>
-            <select
-              id="event-skill-filter"
-              value={selectedSkill}
-              onChange={(event) => setSelectedSkill(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option>All Levels</option>
-              {availableSessionLevels
-                .filter((level) => level !== 'All Levels')
-                .map((level) => (
-                  <option key={level}>{level}</option>
+            <Label htmlFor="event-sport-filter">Sport</Label>
+            <Select value={selectedSport} onValueChange={(value) => setSelectedSport(value ?? 'All Sports')}>
+              <SelectTrigger id="event-sport-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectItem value="All Sports">All Sports</SelectItem>
+                {availableSessionSports.map((sport) => (
+                  <SelectItem key={sport} value={sport}>{sport}</SelectItem>
                 ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="event-date-filter" className="text-sm font-medium">
-              Date
-            </label>
-            <select
-              id="event-date-filter"
-              value={dateFilter}
-              onChange={(event) => setDateFilter(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option>All Upcoming</option>
-              <option>Next 7 Days</option>
-            </select>
+            <Label htmlFor="event-skill-filter">Skill Level</Label>
+            <Select value={selectedSkill} onValueChange={(value) => setSelectedSkill(value ?? 'All Levels')}>
+              <SelectTrigger id="event-skill-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectItem value="All Levels">All Levels</SelectItem>
+                {availableSessionLevels
+                  .filter((level) => level !== 'All Levels')
+                  .map((level) => (
+                    <SelectItem key={level} value={level}>{level}</SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="event-date-filter">Date</Label>
+            <Select value={dateFilter} onValueChange={(value) => setDateFilter(value ?? 'All Upcoming')}>
+              <SelectTrigger id="event-date-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectItem value="All Upcoming">All Upcoming</SelectItem>
+                <SelectItem value="Next 7 Days">Next 7 Days</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
         {hasActiveFilters && (
           <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="text-sm font-medium text-primary hover:underline"
-            >
+            <Button variant="link" onClick={clearFilters} className="h-auto p-0">
               Clear Filters
-            </button>
+            </Button>
           </div>
         )}
       </section>
@@ -620,9 +607,9 @@ export default function EventsPage() {
             </p>
           </div>
 
-          <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-sm font-medium">
+          <Badge variant="secondary">
             {filteredSessions.length} {filteredSessions.length === 1 ? 'Session' : 'Sessions'}
-          </span>
+          </Badge>
         </div>
 
         {filteredSessions.length > 0 ? (
@@ -637,9 +624,7 @@ export default function EventsPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                        {session.sport}
-                      </span>
+                      <Badge variant="secondary">{session.sport}</Badge>
 
                       <h4 className="mt-3 text-lg font-semibold">
                         {session.title}
@@ -681,9 +666,7 @@ export default function EventsPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
                     <div className="space-y-1">
-                      <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
-                        {session.skillLevel}
-                      </span>
+                      <Badge variant="outline">{session.skillLevel}</Badge>
 
                       <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <Users className="h-4 w-4" />
@@ -693,45 +676,26 @@ export default function EventsPage() {
 
                     {session.isHost ? (
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium">
-                            You're hosting
-                            </span>
+                            <Badge variant="secondary">You're hosting</Badge>
 
-                            <button
-                            type="button"
-                            onClick={() => handleEditSession(session)}
-                            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent"
-                            >
+                            <Button variant="outline" size="lg" onClick={() => handleEditSession(session)}>
                             <Pencil className="h-4 w-4" />
                             Edit
-                            </button>
+                            </Button>
 
-                            <button
-                            type="button"
-                            onClick={() => handleDeleteSession(session.id)}
-                            className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"
-                            >
+                            <Button variant="destructive" size="lg" onClick={() => handleDeleteSession(session.id)}>
                             <Trash2 className="h-4 w-4" />
                             Delete
-                            </button>
+                            </Button>
                         </div>
                     ) : session.isJoined ? (
-                      <button
-                        type="button"
-                        onClick={() => handleLeaveSession(session.id)}
-                        className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-accent"
-                      >
+                      <Button variant="outline" size="lg" className="px-4" onClick={() => handleLeaveSession(session.id)}>
                         Leave Session
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleJoinSession(session.id)}
-                        disabled={isFull}
-                        className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
+                      <Button size="lg" className="px-4" onClick={() => handleJoinSession(session.id)} disabled={isFull}>
                         {isFull ? 'Session Full' : 'Join Session'}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </article>
@@ -745,13 +709,9 @@ export default function EventsPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               Try adjusting your filters or create a new session.
             </p>
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
+            <Button onClick={clearFilters} size="lg" className="mt-4 px-4">
               Clear Filters
-            </button>
+            </Button>
           </div>
         )}
       </section>

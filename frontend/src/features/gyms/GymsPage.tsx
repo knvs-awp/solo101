@@ -11,6 +11,9 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { useApi } from '@/lib/api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import GymsMap from './GymsMap';
 
@@ -144,12 +147,13 @@ export default function GymsPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <div className="relative md:col-span-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
+            <Input
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search gyms or locations..."
-              className="h-11 w-full rounded-lg border border-input bg-background pl-10 pr-4 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              aria-label="Search gyms"
+              className="h-11 bg-background pl-10"
             />
           </div>
 
@@ -192,13 +196,9 @@ export default function GymsPage() {
           </p>
 
           {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="text-sm font-medium text-primary transition hover:underline"
-            >
+            <Button variant="link" onClick={clearFilters} className="h-auto p-0">
               Clear filters
-            </button>
+            </Button>
           )}
         </div>
       </section>
@@ -245,12 +245,9 @@ export default function GymsPage() {
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     {gym.sports.map((sport) => (
-                      <span
-                        key={sport}
-                        className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
-                      >
+                      <Badge key={sport} variant="secondary">
                         {sport}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
 
@@ -259,12 +256,11 @@ export default function GymsPage() {
                       {gym.address}
                     </span>
 
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       onClick={() =>
                         setExpandedGymId(isExpanded ? null : gym.id)
                       }
-                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/10"
                       aria-expanded={isExpanded}
                     >
                       {isExpanded ? 'Show Less' : 'View Details'}
@@ -273,7 +269,7 @@ export default function GymsPage() {
                       ) : (
                         <ChevronDown className="h-4 w-4" />
                       )}
-                    </button>
+                    </Button>
                   </div>
 
                   {isExpanded && (
@@ -322,13 +318,9 @@ export default function GymsPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Try changing your search or filters to find more gyms.
           </p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-          >
+          <Button onClick={clearFilters} size="lg" className="mt-4 px-4">
             Clear Filters
-          </button>
+          </Button>
         </div>
       )}
     </div>

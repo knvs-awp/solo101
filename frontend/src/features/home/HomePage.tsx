@@ -15,6 +15,8 @@ import {
   upcomingSessions,
   suggestedPartners,
 } from './homeData';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 export default function HomePage() {
   return (
@@ -39,7 +41,7 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               to="/matches"
-              className="inline-flex items-center gap-2 rounded-lg bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-background/90"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-10 px-4 font-semibold text-foreground')}
             >
               <Search className="h-4 w-4" />
               Find Partners
@@ -47,7 +49,10 @@ export default function HomePage() {
 
             <Link
               to="/events"
-              className="inline-flex items-center gap-2 rounded-lg border border-primary-foreground/30 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-primary-foreground/10"
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'lg' }),
+                'h-10 border-primary-foreground/30 px-4 font-semibold hover:bg-primary-foreground/10 hover:text-primary-foreground',
+              )}
             >
               <CalendarDays className="h-4 w-4" />
               Browse Sessions

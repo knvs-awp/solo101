@@ -18,6 +18,10 @@ import {
   getProfileById,
   updateProfile,
 } from '../../services/mock/profileService';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<profile_response | null>(null);
@@ -189,17 +193,18 @@ export default function ProfilePage() {
         </div>
 
         {!isEditing && (
-          <button
+          <Button
+            size="lg"
             onClick={() => {
               setIsEditing(true);
               setSuccess('');
               setError('');
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="px-4"
           >
             <Pencil className="h-4 w-4" />
             Edit Profile
-          </button>
+          </Button>
         )}
       </div>
 
@@ -247,14 +252,9 @@ export default function ProfilePage() {
         <form onSubmit={handleSave} className="space-y-6 p-6 sm:p-8">
 
           <div className="space-y-2">
-            <label
-              htmlFor="display_name"
-              className="text-sm font-medium"
-            >
-              Display Name
-            </label>
+            <Label htmlFor="display_name">Display Name</Label>
 
-            <input
+            <Input
               id="display_name"
               type="text"
               value={formData.display_name}
@@ -264,19 +264,14 @@ export default function ProfilePage() {
               disabled={!isEditing}
               required
               maxLength={100}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-70"
+              className="h-10 bg-background"
             />
           </div>
 
           <div className="space-y-2">
-            <label
-              htmlFor="bio"
-              className="text-sm font-medium"
-            >
-              About Me
-            </label>
+            <Label htmlFor="bio">About Me</Label>
 
-            <textarea
+            <Textarea
               id="bio"
               value={formData.bio}
               onChange={(event) =>
@@ -286,7 +281,7 @@ export default function ProfilePage() {
               rows={4}
               maxLength={500}
               placeholder="Tell others a little about yourself..."
-              className="w-full resize-none rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-70"
+              className="resize-none bg-background"
             />
             {isEditing && (
               <p className="text-right text-xs text-muted-foreground">
@@ -297,11 +292,9 @@ export default function ProfilePage() {
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
-              <label htmlFor="city" className="text-sm font-medium">
-                City
-              </label>
+              <Label htmlFor="city">City</Label>
 
-              <input
+              <Input
                 id="city"
                 type="text"
                 value={formData.city ?? ''}
@@ -309,16 +302,14 @@ export default function ProfilePage() {
                   handleChange('city', event.target.value)
                 }
                 disabled={!isEditing}
-                className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-70"
+                className="h-10 bg-background"
               />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="region" className="text-sm font-medium">
-                Province / Region
-              </label>
+              <Label htmlFor="region">Province / Region</Label>
 
-              <input
+              <Input
                 id="region"
                 type="text"
                 value={formData.region ?? ''}
@@ -326,19 +317,14 @@ export default function ProfilePage() {
                   handleChange('region', event.target.value)
                 }
                 disabled={!isEditing}
-                className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-70"
+                className="h-10 bg-background"
               />
             </div>
 
             <div className="space-y-2">
-              <label
-                htmlFor="country_code"
-                className="text-sm font-medium"
-              >
-                Country Code
-              </label>
+              <Label htmlFor="country_code">Country Code</Label>
 
-              <input
+              <Input
                 id="country_code"
                 type="text"
                 value={formData.country_code ?? ''}
@@ -348,7 +334,7 @@ export default function ProfilePage() {
                 disabled={!isEditing}
                 maxLength={2}
                 placeholder="CA"
-                className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm uppercase outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-70"
+                className="h-10 bg-background uppercase"
               />
             </div>
           </div>
@@ -356,21 +342,18 @@ export default function ProfilePage() {
           {/* Form actions */}
           {isEditing && (
             <div className="flex flex-col-reverse justify-end gap-3 border-t pt-5 sm:flex-row">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="lg"
                 onClick={handleCancel}
                 disabled={isSaving}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-accent disabled:opacity-50"
+                className="px-4"
               >
                 <X className="h-4 w-4" />
                 Cancel
-              </button>
+              </Button>
 
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <Button type="submit" size="lg" disabled={isSaving} className="px-4">
                 {isSaving ? (
                   <LoaderCircle className="h-4 w-4 animate-spin" />
                 ) : (
@@ -378,7 +361,7 @@ export default function ProfilePage() {
                 )}
 
                 {isSaving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
           )}
         </form>

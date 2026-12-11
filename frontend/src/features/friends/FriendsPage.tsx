@@ -19,6 +19,9 @@ import {
 } from './friendsData';
 
 import type { Friend, FriendRequest } from './friendsData';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 type FriendsTab = 'friends' | 'incoming' | 'sent';
 
@@ -180,32 +183,29 @@ export default function FriendsPage() {
       <section className="space-y-4">
         <div className="flex flex-wrap gap-2 border-b pb-3">
           {tabs.map((tab) => (
-            <button
+            <Button
               key={tab.id}
-              type="button"
+              variant={activeTab === tab.id ? 'default' : 'secondary'}
+              size="lg"
               onClick={() => changeTab(tab.id)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-secondary text-secondary-foreground hover:bg-accent'
-              }`}
+              className="px-4"
             >
               {tab.label}
-              <span className="ml-2 opacity-75">{tab.count}</span>
-            </button>
+              <span className="opacity-75">{tab.count}</span>
+            </Button>
           ))}
         </div>
 
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input
             type="search"
             aria-label="Search people"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search by name, sport, or location..."
-            className="w-full rounded-lg border bg-background py-2.5 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+            className="h-10 bg-background pl-10"
           />
         </div>
 
@@ -239,12 +239,9 @@ export default function FriendsPage() {
 
                     <div className="flex flex-wrap gap-2">
                       {friend.sports.map((sport) => (
-                        <span
-                          key={sport}
-                          className="rounded-full bg-secondary px-3 py-1 text-xs font-medium"
-                        >
+                        <Badge key={sport} variant="secondary">
                           {sport}
-                        </span>
+                        </Badge>
                       ))}
                     </div>
 
@@ -279,23 +276,20 @@ export default function FriendsPage() {
                     <PersonRequestCard request={request} />
 
                     <div className="flex flex-wrap gap-2 border-t pt-4">
-                      <button
-                        type="button"
-                        onClick={() => handleAcceptRequest(request)}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                      >
+                      <Button size="lg" onClick={() => handleAcceptRequest(request)} className="flex-1">
                         <Check className="h-4 w-4" />
                         Accept
-                      </button>
+                      </Button>
 
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="lg"
                         onClick={() => handleDeclineRequest(request.id)}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-accent"
+                        className="flex-1"
                       >
                         <X className="h-4 w-4" />
                         Decline
-                      </button>
+                      </Button>
                     </div>
                   </article>
                 ))}
@@ -364,12 +358,9 @@ function PersonRequestCard({ request }: { request: FriendRequest }) {
 
       <div className="flex flex-wrap gap-2">
         {request.sports.map((sport) => (
-          <span
-            key={sport}
-            className="rounded-full bg-secondary px-3 py-1 text-xs font-medium"
-          >
+          <Badge key={sport} variant="secondary">
             {sport}
-          </span>
+          </Badge>
         ))}
       </div>
     </>

@@ -12,6 +12,11 @@ import {
   availableSports,
   availableSkillLevels,
 } from './matchData';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function MatchesPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -107,12 +112,13 @@ export default function MatchesPage() {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
-          <input
+          <Input
             type="text"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search by name, sport, or description..."
-            className="w-full rounded-lg border bg-background py-2.5 pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary"
+            aria-label="Search partners"
+            className="h-10 bg-background pl-10"
           />
         </div>
 
@@ -120,65 +126,48 @@ export default function MatchesPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
           <div className="space-y-2">
-            <label
-              htmlFor="sport-filter"
-              className="text-sm font-medium"
-            >
-              Sport
-            </label>
+            <Label htmlFor="sport-filter">Sport</Label>
 
-            <select
-              id="sport-filter"
-              value={selectedSport}
-              onChange={(event) => setSelectedSport(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="All Sports">All Sports</option>
-
-              {availableSports.map((sport) => (
-                <option key={sport} value={sport}>
-                  {sport}
-                </option>
-              ))}
-            </select>
+            <Select value={selectedSport} onValueChange={(value) => setSelectedSport(value ?? 'All Sports')}>
+              <SelectTrigger id="sport-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectItem value="All Sports">All Sports</SelectItem>
+                {availableSports.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
-            <label
-              htmlFor="skill-filter"
-              className="text-sm font-medium"
-            >
-              Skill Level
-            </label>
+            <Label htmlFor="skill-filter">Skill Level</Label>
 
-            <select
-              id="skill-filter"
-              value={selectedSkill}
-              onChange={(event) => setSelectedSkill(event.target.value)}
-              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="All Levels">All Levels</option>
-
-              {availableSkillLevels.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
+            <Select value={selectedSkill} onValueChange={(value) => setSelectedSkill(value ?? 'All Levels')}>
+              <SelectTrigger id="skill-filter" className="h-10! w-full bg-background px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectItem value="All Levels">All Levels</SelectItem>
+                {availableSkillLevels.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
-            <label
-              htmlFor="location-filter"
-              className="text-sm font-medium"
-            >
-              Location
-            </label>
+            <Label htmlFor="location-filter">Location</Label>
 
             <div className="relative">
               <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
-              <input
+              <Input
                 id="location-filter"
                 type="text"
                 value={locationQuery}
@@ -186,7 +175,7 @@ export default function MatchesPage() {
                   setLocationQuery(event.target.value)
                 }
                 placeholder="Enter city or region..."
-                className="w-full rounded-lg border bg-background py-2.5 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+                className="h-10 bg-background pl-10"
               />
             </div>
           </div>
@@ -194,14 +183,10 @@ export default function MatchesPage() {
 
         {hasActiveFilters && (
           <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-            >
+            <Button variant="ghost" onClick={clearFilters}>
               <X className="h-4 w-4" />
               Clear Filters
-            </button>
+            </Button>
           </div>
         )}
       </section>
@@ -220,9 +205,9 @@ export default function MatchesPage() {
             </p>
           </div>
 
-          <span className="rounded-full bg-secondary px-3 py-1 text-sm font-medium">
+          <Badge variant="secondary">
             {filteredPartners.length} {filteredPartners.length === 1 ? 'Partner' : 'Partners'}
-          </span>
+          </Badge>
         </div>
 
         {filteredPartners.length > 0 ? (
@@ -271,18 +256,12 @@ export default function MatchesPage() {
 
                     <div className="flex flex-wrap gap-2">
                       {partner.sports.map((sport) => (
-                        <div
-                          key={sport.sport}
-                          className="flex flex-wrap items-center gap-1.5 rounded-lg bg-secondary px-2.5 py-1.5"
-                        >
-                          <span className="text-xs font-medium">
-                            {sport.sport}
-                          </span>
-
-                          <span className="text-xs text-muted-foreground">
+                        <Badge key={sport.sport} variant="secondary">
+                          {sport.sport}
+                          <span className="font-normal text-muted-foreground">
                             · {sport.skillLevel}
                           </span>
-                        </div>
+                        </Badge>
                       ))}
                     </div>
                   </div>
@@ -302,13 +281,9 @@ export default function MatchesPage() {
               Try changing your search terms or filters to find more people.
             </p>
 
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
+            <Button onClick={clearFilters} size="lg" className="mt-4 px-4">
               Clear Filters
-            </button>
+            </Button>
           </div>
         )}
       </section>
