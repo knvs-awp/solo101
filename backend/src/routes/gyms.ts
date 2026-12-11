@@ -29,14 +29,22 @@ function gyms_query(...filters: SQL[]) {
     .where(and(eq(location.locationType, 'Gym'), ...filters));
 }
 
-// cityId narrows the list, and lat with lng sorts gyms by distance for the map
+// cityId and sport narrow the list, and lat with lng sorts gyms by distance for the map
 // radiusKm (default 25) limits how far away gyms can be when lat and lng are given
 gym_routes.get('/gyms', async (request, response) => {
   const city_id = query_text(request, 'cityId');
+  const sport = query_text(request, 'sport');
   const lat = query_number(request, 'lat', -90, 90);
   const lng = query_number(request, 'lng', -180, 180);
   const radius_km = query_number(request, 'radiusKm', 1, 500) ?? 25;
-  const filters = city_id ? [eq(location.cityId, city_id)] : [];
+  const filters: SQL[] = [];
+  if (city_id) {
+    filters.push(eq(location.cityId, city_id));
+  }
+  // sports are listed in the description, such as 'Sports: fitness, swimming.'
+  if (sport) {
+    filters.push(sql`locate(lower(${sport}), lower(${location.description})) > 0`);
+  }
 
   if (lat === undefined && lng === undefined) {
     response.json(await gyms_query(...filters).orderBy(asc(location.locationName)));
