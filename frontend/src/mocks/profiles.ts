@@ -11,6 +11,8 @@ export const mockProfiles: profile_response[] = [
     country_code: 'CA',
     created_at: '2026-01-15T10:00:00.000Z',
     updated_at: '2026-01-15T10:00:00.000Z',
+    points: 0,
+    sports: [],
   },
   {
     id: 'user-002',
@@ -21,5 +23,7 @@ export const mockProfiles: profile_response[] = [
     country_code: 'CA',
     created_at: '2026-01-15T10:00:00.000Z',
     updated_at: '2026-01-15T10:00:00.000Z',
+    points: 0,
+    sports: [],
   },
 ];
