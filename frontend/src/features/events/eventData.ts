@@ -6,7 +6,7 @@ export interface SportsSession {
   host: string;
   date: string;
   time: string;
-  location: string;
+  gymId: string;
   skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'All Levels';
   participants: number;
   maxParticipants: number;
@@ -50,7 +50,7 @@ export const initialSessions: SportsSession[] = [
     host: 'Alex Morgan',
     date: getDateOffset(1),
     time: '6:00 PM',
-    location: 'Community Sports Centre, Toronto',
+    gymId: 'gym-001',
     skillLevel: 'Intermediate',
     participants: 4,
     maxParticipants: 6,
@@ -65,7 +65,7 @@ export const initialSessions: SportsSession[] = [
     host: 'Jordan Lee',
     date: getDateOffset(2),
     time: '10:00 AM',
-    location: 'Riverside Tennis Club, Toronto',
+    gymId: 'gym-002',
     skillLevel: 'Beginner',
     participants: 2,
     maxParticipants: 4,
@@ -80,7 +80,7 @@ export const initialSessions: SportsSession[] = [
     host: 'Taylor Smith',
     date: getDateOffset(3),
     time: '4:30 PM',
-    location: 'Mississauga Sports Park',
+    gymId: 'gym-006',
     skillLevel: 'Advanced',
     participants: 8,
     maxParticipants: 12,
@@ -95,7 +95,7 @@ export const initialSessions: SportsSession[] = [
     host: 'Morgan Chen',
     date: getDateOffset(5),
     time: '2:00 PM',
-    location: 'Downtown Recreation Centre, Toronto',
+    gymId: 'gym-001',
     skillLevel: 'Beginner',
     participants: 6,
     maxParticipants: 8,
