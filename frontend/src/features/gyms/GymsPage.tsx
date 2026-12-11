@@ -1,18 +1,69 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Building2,
-  Clock,
   Dumbbell,
+  Globe,
   MapPin,
+  Phone,
   Search,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { availableGymSports, initialGyms } from './gymsData';
+import { useApi } from '@/lib/api';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import GymsMap from './GymsMap';
 
+interface ApiGym {
+  locationId: string;
+  locationName: string;
+  address: string;
+  description: string;
+  phone: string | null;
+  website: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  cityName: string;
+}
+
+interface Gym {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  description: string;
+  sports: string[];
+  phone: string | null;
+  website: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+// the seed lists sports in the description, such as 'Sports: fitness, swimming.'
+function to_gym(gym: ApiGym): Gym {
+  const sports_text = /^Sports: (.+)\.$/.exec(gym.description)?.[1];
+  const sports = sports_text
+    ? sports_text.split(', ').map((sport) => sport.charAt(0).toUpperCase() + sport.slice(1))
+    : [];
+  return {
+    id: gym.locationId,
+    name: gym.locationName,
+    address: gym.address,
+    city: gym.cityName,
+    description: sports_text ? '' : gym.description,
+    sports,
+    phone: gym.phone,
+    website: gym.website,
+    latitude: gym.latitude,
+    longitude: gym.longitude,
+  };
+}
+
 export default function GymsPage() {
+  const api = useApi();
+  const [gyms, setGyms] = useState<Gym[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSport, setSelectedSport] = useState('All Sports');
   const [selectedCity, setSelectedCity] = useState('All Locations');
@@ -20,15 +71,27 @@ export default function GymsPage() {
   // ?gym=<id> opens that gym, for links from sessions
   const [expandedGymId, setExpandedGymId] = useState<string | null>(searchParams.get('gym'));
 
+  useEffect(() => {
+    api<ApiGym[]>('/gyms')
+      .then((rows) => setGyms(rows.map(to_gym)))
+      .catch(() => setLoadError('Could not load gyms. Please try again later.'))
+      .finally(() => setIsLoading(false));
+  }, [api]);
+
   const cities = useMemo(
-    () => [...new Set(initialGyms.map((gym) => gym.city))].sort(),
-    [],
+    () => [...new Set(gyms.map((gym) => gym.city))].sort(),
+    [gyms],
+  );
+
+  const sports = useMemo(
+    () => [...new Set(gyms.flatMap((gym) => gym.sports))].sort(),
+    [gyms],
   );
 
   const filteredGyms = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return initialGyms.filter((gym) => {
+    return gyms.filter((gym) => {
       const matchesSearch =
         !query ||
         gym.name.toLowerCase().includes(query) ||
@@ -44,7 +107,7 @@ export default function GymsPage() {
 
       return matchesSearch && matchesSport && matchesCity;
     });
-  }, [searchQuery, selectedSport, selectedCity]);
+  }, [gyms, searchQuery, selectedSport, selectedCity]);
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -90,31 +153,33 @@ export default function GymsPage() {
             />
           </div>
 
-          <select
-            value={selectedSport}
-            onChange={(event) => setSelectedSport(event.target.value)}
-            className="h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-          >
-            <option value="All Sports">All Sports</option>
-            {availableGymSports.map((sport) => (
-              <option key={sport} value={sport}>
-                {sport}
-              </option>
-            ))}
-          </select>
+          <Select value={selectedSport} onValueChange={(value) => setSelectedSport(value ?? 'All Sports')}>
+            <SelectTrigger aria-label="Sport" className="h-11! w-full bg-background px-3">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} className="max-h-72">
+              <SelectItem value="All Sports">All Sports</SelectItem>
+              {sports.map((sport) => (
+                <SelectItem key={sport} value={sport}>
+                  {sport}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <select
-            value={selectedCity}
-            onChange={(event) => setSelectedCity(event.target.value)}
-            className="h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-          >
-            <option value="All Locations">All Locations</option>
-            {cities.map((city) => (
-              <option key={city} value={city}>
-                {city}
-              </option>
-            ))}
-          </select>
+          <Select value={selectedCity} onValueChange={(value) => setSelectedCity(value ?? 'All Locations')}>
+            <SelectTrigger aria-label="City" className="h-11! w-full bg-background px-3">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectItem value="All Locations">All Locations</SelectItem>
+              {cities.map((city) => (
+                <SelectItem key={city} value={city}>
+                  {city}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -141,7 +206,11 @@ export default function GymsPage() {
       <GymsMap gyms={filteredGyms} selectedId={expandedGymId} onSelect={setExpandedGymId} />
 
       {/* Gym results */}
-      {filteredGyms.length > 0 ? (
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Loading gyms...</p>
+      ) : loadError ? (
+        <p className="text-sm text-destructive">{loadError}</p>
+      ) : filteredGyms.length > 0 ? (
         <div className="grid gap-5 lg:grid-cols-2">
           {filteredGyms.map((gym) => {
             const isExpanded = expandedGymId === gym.id;
@@ -159,9 +228,7 @@ export default function GymsPage() {
                       </h2>
                       <div className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
                         <MapPin className="h-4 w-4 shrink-0" />
-                        <span>
-                          {gym.city}, {gym.region}
-                        </span>
+                        <span>{gym.city}</span>
                       </div>
                     </div>
 
@@ -170,9 +237,11 @@ export default function GymsPage() {
                     </div>
                   </div>
 
-                  <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                    {gym.description}
-                  </p>
+                  {gym.description && (
+                    <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                      {gym.description}
+                    </p>
+                  )}
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     {gym.sports.map((sport) => (
@@ -208,26 +277,33 @@ export default function GymsPage() {
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-4 space-y-4 border-t border-border pt-4">
-
-                      <div>
-                        <h3 className="text-sm font-semibold text-foreground">
-                          Opening Hours
-                        </h3>
-                        <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-                          <Clock className="h-4 w-4" />
-                          {gym.openingHours}
-                        </p>
-                      </div>
-
-                      <div>
-                        <h3 className="text-sm font-semibold text-foreground">
-                          Membership
-                        </h3>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {gym.membershipInfo}
-                        </p>
-                      </div>
+                    <div className="mt-4 space-y-2 border-t border-border pt-4">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Contact
+                      </h3>
+                      {!gym.phone && !gym.website && (
+                        <p className="text-sm text-muted-foreground">No contact details listed.</p>
+                      )}
+                      {gym.phone && (
+                        <a
+                          href={`tel:${gym.phone}`}
+                          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
+                        >
+                          <Phone className="h-4 w-4" />
+                          {gym.phone}
+                        </a>
+                      )}
+                      {gym.website && (
+                        <a
+                          href={gym.website}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-2 break-all text-sm text-muted-foreground hover:text-primary"
+                        >
+                          <Globe className="h-4 w-4 shrink-0" />
+                          {gym.website}
+                        </a>
+                      )}
                     </div>
                   )}
                 </div>
