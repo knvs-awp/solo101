@@ -1,5 +1,6 @@
 
 import { NavLink } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import {
   Home,
   Users,
@@ -42,13 +43,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           <span className="text-lg font-bold">Sports Hub</span>
         </div>
 
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={onClose}
-          className="rounded-md p-2 hover:bg-accent lg:hidden"
+          className="lg:hidden"
           aria-label="Close navigation"
         >
           <X className="h-5 w-5" />
-        </button>
+        </Button>
       </div>
 
       {/* Main navigation */}

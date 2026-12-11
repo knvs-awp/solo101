@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 
 import type { LucideIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 
 import {
   mockAchievements,
@@ -141,9 +144,7 @@ export default function AchievementsPage() {
                   </p>
                 </div>
 
-                <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
-                  {nextAchievement.points} points
-                </span>
+                <Badge variant="secondary">{nextAchievement.points} points</Badge>
               </div>
 
               <div className="mt-4">
@@ -154,24 +155,11 @@ export default function AchievementsPage() {
                   </span>
                 </div>
 
-                <div
-                  className="h-2 overflow-hidden rounded-full bg-secondary"
-                  role="progressbar"
+                <Progress
+                  value={Math.min(nextAchievement.progress, nextAchievement.target)}
+                  max={nextAchievement.target}
                   aria-label={`${nextAchievement.name} progress`}
-                  aria-valuenow={nextAchievement.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={nextAchievement.target}
-                >
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        (nextAchievement.progress / nextAchievement.target) * 100,
-                      )}%`,
-                    }}
-                  />
-                </div>
+                />
               </div>
             </div>
           </div>
@@ -190,18 +178,15 @@ export default function AchievementsPage() {
 
           <div className="flex flex-wrap gap-2">
             {(['All', 'Earned', 'Locked'] as const).map((option) => (
-              <button
+              <Button
                 key={option}
-                type="button"
+                variant={filter === option ? 'default' : 'secondary'}
+                size="lg"
                 onClick={() => setFilter(option)}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                  filter === option
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-secondary text-secondary-foreground hover:bg-accent'
-                }`}
+                className="px-4"
               >
                 {option}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -230,15 +215,15 @@ export default function AchievementsPage() {
                     </div>
 
                     {achievement.earned ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400">
-                        <Award className="h-3.5 w-3.5" />
+                      <Badge className="bg-green-500/10 text-green-700 dark:text-green-400">
+                        <Award />
                         Earned
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                        <Lock className="h-3.5 w-3.5" />
+                      <Badge variant="secondary" className="text-muted-foreground">
+                        <Lock />
                         Locked
-                      </span>
+                      </Badge>
                     )}
                   </div>
 
@@ -250,9 +235,7 @@ export default function AchievementsPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-2 border-t pt-3">
-                    <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
-                      {achievement.category}
-                    </span>
+                    <Badge variant="secondary">{achievement.category}</Badge>
 
                     <span className="text-sm font-semibold">
                       {achievement.points} points
@@ -272,24 +255,11 @@ export default function AchievementsPage() {
                         </span>
                       </div>
 
-                      <div
-                        className="h-2 overflow-hidden rounded-full bg-secondary"
-                        role="progressbar"
+                      <Progress
+                        value={Math.min(achievement.progress, achievement.target)}
+                        max={achievement.target}
                         aria-label={`${achievement.name} progress`}
-                        aria-valuenow={achievement.progress}
-                        aria-valuemin={0}
-                        aria-valuemax={achievement.target}
-                      >
-                        <div
-                          className="h-full rounded-full bg-primary transition-all"
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              (achievement.progress / achievement.target) * 100,
-                            )}%`,
-                          }}
-                        />
-                      </div>
+                      />
                     </div>
                   )}
                 </article>

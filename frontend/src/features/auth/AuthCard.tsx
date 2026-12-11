@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
 
 interface AuthCardProps {
   icon: ReactNode;
@@ -40,23 +41,24 @@ export default function AuthCard({ icon, title, subtitle, sign_up, footer_text, 
         </div>
 
         <div className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm">
-          <button
-            type="button"
+          <Button
+            size="lg"
             disabled={disabled}
             onClick={() => void sign_in({ sign_up, return_to })}
-            className="h-11 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-11 w-full font-semibold"
           >
             {sign_up ? 'Sign up with email' : 'Sign in with email'}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="lg"
             disabled={disabled}
             onClick={() => void sign_in({ sign_up, google: true, return_to })}
-            className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-11 w-full font-semibold"
           >
             Continue with Google
-          </button>
+          </Button>
 
           {!enabled && (
             <div role="status" className="rounded-lg border border-border bg-secondary p-3 text-sm text-muted-foreground">
