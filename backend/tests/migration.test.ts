@@ -9,15 +9,19 @@ const drizzle_dir = fileURLToPath(new URL('../drizzle/', import.meta.url));
 const read = (relative: string) => readFileSync(drizzle_dir + relative, 'utf8');
 
 const journal = JSON.parse(read('meta/_journal.json'));
-const sql = read('0000_create_profiles.sql');
+const tags: string[] = journal.entries.map((entry: { tag: string }) => entry.tag);
+// later migrations add columns, so the checks look at every migration together
+const sql = tags.map((tag) => read(`${tag}.sql`)).join('\n');
 const config = getTableConfig(profiles);
 
 describe('migrations', () => {
-  it('journals the initial migration and its sql file exists', () => {
+  it('journals the migrations in order and their sql files exist', () => {
     assert.equal(journal.dialect, 'mysql');
-    assert.equal(journal.entries.length, 1);
-    assert.equal(journal.entries[0].tag, '0000_create_profiles');
-    assert.ok(sql.length > 0);
+    assert.equal(tags[0], '0000_create_profiles');
+    tags.forEach((tag, index) => {
+      assert.ok(tag.startsWith(String(index).padStart(4, '0')), `${tag} is out of order`);
+      assert.ok(read(`${tag}.sql`).length > 0, `${tag}.sql is empty`);
+    });
   });
 
   it('creates the profiles table', () => {
@@ -41,7 +45,9 @@ describe('migrations', () => {
   });
 
   it('keeps the snapshot in sync with the schema columns', () => {
-    const snapshot = JSON.parse(read('meta/0000_snapshot.json'));
+    // the newest snapshot describes the schema after every migration
+    const latest = tags[tags.length - 1]!.slice(0, 4);
+    const snapshot = JSON.parse(read(`meta/${latest}_snapshot.json`));
     const snapshot_columns = Object.keys(snapshot.tables.profiles.columns).sort();
     assert.deepEqual(snapshot_columns, config.columns.map((c) => c.name).sort());
   });

@@ -32,9 +32,11 @@ export async function updateProfile(
     return null;
   }
 
+  // the mock keeps its sports list, since the api would look up the sport names
+  const { sports: _sports, ...fields } = updates;
   const updatedProfile: profile_response = {
     ...profiles[index]!,
-    ...updates,
+    ...fields,
     updated_at: new Date().toISOString(),
   };
 
