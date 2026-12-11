@@ -3,6 +3,7 @@ import { and, eq, inArray, or } from 'drizzle-orm';
 import { get_database } from '../db/client.js';
 import { friends, profiles } from '../db/schema.js';
 import { require_user, user_id } from './current-user.js';
+import { public_profile_columns } from './profiles.js';
 import { bad_request } from './errors.js';
 import { body_of, one_of, path_param, required_text } from './validate.js';
 
@@ -23,7 +24,7 @@ friend_routes.get('/friends', require_user, async (_request, response) => {
     return;
   }
 
-  response.json(await db.select().from(profiles).where(inArray(profiles.id, friend_ids)));
+  response.json(await db.select(public_profile_columns).from(profiles).where(inArray(profiles.id, friend_ids)));
 });
 
 // pending requests sent to the signed in user
