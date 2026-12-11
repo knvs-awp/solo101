@@ -1,6 +1,6 @@
 
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, UserRound } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, UserRound, LogOut } from 'lucide-react';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -18,6 +18,11 @@ const pageTitles: Record<string, string> = {
 
 export default function Header({ onMenuClick }: HeaderProps) {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleSignOut = () => {
+    navigate('/login');
+  };
 
   const pageTitle =
     pageTitles[location.pathname] ?? 'Sports Hub';
@@ -42,18 +47,14 @@ export default function Header({ onMenuClick }: HeaderProps) {
       {/* Right side */}
       <div className="flex items-center gap-3">
 
-        <Link
-          to="/profile"
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent"
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary">
-            <UserRound className="h-4 w-4" />
-          </div>
-
-          <span className="hidden text-sm font-medium sm:inline">
-            My Account
-          </span>
-        </Link>
+          <LogOut className="h-4 w-4" />
+          <span>Sign Out</span>
+        </button>
       </div>
     </header>
   );

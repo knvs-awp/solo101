@@ -8,6 +8,8 @@ import EventsPage from './features/events/EventsPage';
 import FriendsPage from './features/friends/FriendsPage';
 import AchievementsPage from './features/achievements/AchievementsPage';
 import GymsPage from './features/gyms/GymsPage';
+import LoginPage from './features/auth/LoginPage';
+import RegisterPage from './features/auth/RegisterPage';
 
 // Temporary placeholder page
 function PlaceholderPage({ title }: { title: string }) {
@@ -19,14 +21,6 @@ function PlaceholderPage({ title }: { title: string }) {
       </p>
     </div>
   );
-}
-
-function LoginPage() {
-  return <PlaceholderPage title="Login" />;
-}
-
-function RegisterPage() {
-  return <PlaceholderPage title="Register" />;
 }
 
 function NotFoundPage() {
