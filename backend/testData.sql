@@ -25,7 +25,7 @@ VALUES ('WLOO','Waterloo','CA'),
 ('KITCH', 'Kitchener','CA');
 
 INSERT INTO location
-VALUES ('12345', 'Conestoga College', '108 University Ave E, N2J 2W2', 'WLOO', 'Conestoga College.');
+VALUES ('12345', 'Conestoga College', '108 University Ave E, N2J 2W2', 'WLOO', 'Conestoga College.', 'Gym');
 
 INSERT INTO sessionInfo
 VALUES ('1','12345','Street Tennis','A pick up game of street tennis.','TNYS'),

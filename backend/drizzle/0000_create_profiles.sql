@@ -66,6 +66,7 @@ CREATE TABLE `location` (
     `address` varchar(100) NOT NULL,
     `cityId` char(36) NOT NULL,
 	`description` varchar(500) DEFAULT '',
+    `locationType` varchar(100) NOT NULL,
     CONSTRAINT `location_id` PRIMARY KEY (`locationId`),
     CONSTRAINT `city_id` FOREIGN KEY (`cityId`) REFERENCES citys(`cityId`)
 );
@@ -85,6 +86,7 @@ CREATE TABLE `sessionPlayers` (
 	`sessionPlayersId` char(160) NOT NULL,
     `sessionId` char(80) NOT NULL,
     `playerId` char(80) NOT NULL,
+    `status` char(80) NOT NULL
     CONSTRAINT `session_p_id` PRIMARY KEY (`sessionPlayersId`),
     CONSTRAINT `session_id` FOREIGN KEY (`sessionId`) REFERENCES sessionInfo(`sessionId`),
     CONSTRAINT `player_id` FOREIGN KEY (`playerId`) REFERENCES profiles(`id`)
