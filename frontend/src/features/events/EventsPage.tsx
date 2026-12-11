@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CalendarDays,
   Clock,
@@ -20,6 +21,9 @@ import {
 } from './eventData';
 
 import type { SportsSession } from './eventData';
+import { initialGyms } from '../gyms/gymsData';
+
+const gymsById = new Map(initialGyms.map((gym) => [gym.id, gym]));
 
 interface SessionFormData {
   title: string;
@@ -27,7 +31,7 @@ interface SessionFormData {
   description: string;
   date: string;
   time: string;
-  location: string;
+  gymId: string;
   skillLevel: SportsSession['skillLevel'];
   maxParticipants: number;
 }
@@ -38,7 +42,7 @@ const emptyForm: SessionFormData = {
   description: '',
   date: '',
   time: '',
-  location: '',
+  gymId: '',
   skillLevel: 'All Levels',
   maxParticipants: 6,
 };
@@ -90,7 +94,7 @@ export default function EventsPage() {
       const matchesSearch =
         session.title.toLowerCase().includes(search) ||
         session.sport.toLowerCase().includes(search) ||
-        session.location.toLowerCase().includes(search) ||
+        (gymsById.get(session.gymId)?.name ?? '').toLowerCase().includes(search) ||
         session.host.toLowerCase().includes(search);
 
       const matchesSport =
@@ -204,7 +208,7 @@ export default function EventsPage() {
             description: session.description,
             date: session.date,
             time: session.time,
-            location: session.location,
+            gymId: session.gymId,
             skillLevel: session.skillLevel,
             maxParticipants: session.maxParticipants,
         });
@@ -443,17 +447,24 @@ export default function EventsPage() {
                 <label htmlFor="session-location" className="text-sm font-medium">
                   Location
                 </label>
-                <input
+                <select
                   id="session-location"
                   required
-                  maxLength={150}
-                  value={formData.location}
+                  value={formData.gymId}
                   onChange={(event) =>
-                    handleFormChange('location', event.target.value)
+                    handleFormChange('gymId', event.target.value)
                   }
-                  placeholder="Enter a venue or address"
                   className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary"
-                />
+                >
+                  <option value="" disabled>
+                    Choose a gym
+                  </option>
+                  {initialGyms.map((gym) => (
+                    <option key={gym.id} value={gym.id}>
+                      {gym.name}, {gym.city}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-2">
@@ -659,7 +670,12 @@ export default function EventsPage() {
 
                     <p className="flex items-center gap-2 text-muted-foreground sm:col-span-2">
                       <MapPin className="h-4 w-4 shrink-0" />
-                      {session.location}
+                      <span>
+                        {gymsById.get(session.gymId)?.name}, {gymsById.get(session.gymId)?.address}
+                      </span>
+                      <Link to={`/gyms?gym=${session.gymId}`} className="font-medium text-primary hover:underline">
+                        View on map
+                      </Link>
                     </p>
                   </div>
 

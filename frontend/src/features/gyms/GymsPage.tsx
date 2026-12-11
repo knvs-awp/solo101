@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Building2,
   Clock,
@@ -9,12 +10,15 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { availableGymSports, initialGyms } from './gymsData';
+import GymsMap from './GymsMap';
 
 export default function GymsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSport, setSelectedSport] = useState('All Sports');
   const [selectedCity, setSelectedCity] = useState('All Locations');
-  const [expandedGymId, setExpandedGymId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  // ?gym=<id> opens that gym, for links from sessions
+  const [expandedGymId, setExpandedGymId] = useState<string | null>(searchParams.get('gym'));
 
   const cities = useMemo(
     () => [...new Set(initialGyms.map((gym) => gym.city))].sort(),
@@ -133,6 +137,8 @@ export default function GymsPage() {
           )}
         </div>
       </section>
+
+      <GymsMap gyms={filteredGyms} selectedId={expandedGymId} onSelect={setExpandedGymId} />
 
       {/* Gym results */}
       {filteredGyms.length > 0 ? (
