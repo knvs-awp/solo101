@@ -5,7 +5,7 @@ import { get_database } from '../db/client.js';
 import {
   activity_types, badgeList, badges, location, profiles, sessionInfo, sessionPlayers, sessionPoints, skill_levels, sports,
 } from '../db/schema.js';
-import { require_user, user_id } from './current-user.js';
+import { existing_user_id, optional_sign_in, require_user, user_id } from './current-user.js';
 import { bad_request } from './errors.js';
 import {
   body_of, nullable_one_of, one_of, optional_text, path_param, query_date, query_one_of, query_text, required_boolean,
@@ -33,14 +33,24 @@ const event_columns = {
   locationName: location.locationName,
   address: location.address,
   cityId: location.cityId,
+  organizerName: profiles.display_name,
+  participantCount: sql<number>`(select count(*) from ${sessionPlayers}
+    where ${sessionPlayers.sessionId} = ${sessionInfo.sessionId} and ${inArray(sessionPlayers.status, joined_statuses)})`
+    .mapWith(Number),
 };
 
-function events_query() {
+// joined says whether the signed in player is in the event
+function events_query(me: string | undefined) {
+  const joined = me
+    ? sql`exists (select 1 from ${sessionPlayers} where ${sessionPlayers.sessionId} = ${sessionInfo.sessionId}
+      and ${sessionPlayers.playerId} = ${me} and ${inArray(sessionPlayers.status, joined_statuses)})`
+    : sql`false`;
   return get_database()
-    .select(event_columns)
+    .select({ ...event_columns, joined: joined.mapWith((value) => Number(value) === 1) })
     .from(sessionInfo)
     .innerJoin(sports, eq(sports.sportId, sessionInfo.sportId))
-    .innerJoin(location, eq(location.locationId, sessionInfo.locationId));
+    .innerJoin(location, eq(location.locationId, sessionInfo.locationId))
+    .innerJoin(profiles, eq(profiles.id, sessionInfo.organizerId));
 }
 
 async function find_player(session_id: string, player_id: string) {
@@ -67,7 +77,7 @@ event_routes.get('/sports', async (_request, response) => {
 
 // lists upcoming events unless from is given
 // optional filters: sportId, skillLevel, activityType, locationId, cityId, from and to
-event_routes.get('/events', async (request, response) => {
+event_routes.get('/events', optional_sign_in, async (request, response) => {
   const sport_id = query_text(request, 'sportId');
   const skill_level = query_one_of(request, 'skillLevel', skill_levels);
   const activity_type = query_one_of(request, 'activityType', activity_types);
@@ -84,12 +94,12 @@ event_routes.get('/events', async (request, response) => {
   if (location_id) filters.push(eq(sessionInfo.locationId, location_id));
   if (city_id) filters.push(eq(location.cityId, city_id));
 
-  response.json(await events_query().where(and(...filters)).orderBy(asc(sessionInfo.startsAt)).limit(100));
+  response.json(await events_query(existing_user_id(response)).where(and(...filters)).orderBy(asc(sessionInfo.startsAt)).limit(100));
 });
 
-event_routes.get('/events/:id', async (request, response) => {
+event_routes.get('/events/:id', optional_sign_in, async (request, response) => {
   const session_id = path_param(request, 'id');
-  const [event] = await events_query().where(eq(sessionInfo.sessionId, session_id)).limit(1);
+  const [event] = await events_query(existing_user_id(response)).where(eq(sessionInfo.sessionId, session_id)).limit(1);
   if (!event) {
     response.status(404).json({ error: 'event not found' });
     return;
@@ -169,6 +179,34 @@ event_routes.post('/events/:id/participants', require_user, async (request, resp
     });
   }
   response.status(201).json({ sessionId: session_id, playerId: me, status: 'accepted' });
+});
+
+// the organizer stays in their own event
+event_routes.delete('/events/:id/participants/me', require_user, async (request, response) => {
+  const session_id = path_param(request, 'id');
+  const me = user_id(response);
+  const event = await find_event(session_id);
+  if (!event) {
+    response.status(404).json({ error: 'event not found' });
+    return;
+  }
+  if (event.organizerId === me) {
+    response.status(403).json({ error: 'the organizer cannot leave their own event' });
+    return;
+  }
+
+  const [result] = await get_database()
+    .delete(sessionPlayers)
+    .where(and(
+      eq(sessionPlayers.sessionId, session_id),
+      eq(sessionPlayers.playerId, me),
+      eq(sessionPlayers.status, 'accepted'),
+    ));
+  if (result.affectedRows === 0) {
+    response.status(404).json({ error: 'you have not joined this event' });
+    return;
+  }
+  response.status(204).end();
 });
 
 event_routes.post('/events/:id/invitations', require_user, async (request, response) => {
