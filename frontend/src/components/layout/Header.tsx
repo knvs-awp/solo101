@@ -1,6 +1,7 @@
 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, UserRound, LogOut } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -19,8 +20,13 @@ const pageTitles: Record<string, string> = {
 export default function Header({ onMenuClick }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { enabled, sign_out } = useAuth();
 
   const handleSignOut = () => {
+    if (enabled) {
+      void sign_out();
+      return;
+    }
     navigate('/login');
   };
 

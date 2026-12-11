@@ -15,6 +15,13 @@
       "when": 1797012028267,
       "tag": "0001_add_sports_events_and_badges",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797014633421,
+      "tag": "0002_link_profiles_to_auth0",
+      "breakpoints": true
     }
   ]
 }

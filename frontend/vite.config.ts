@@ -17,6 +17,10 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
+    // forward /api to the local backend
+    proxy: {
+      '/api': 'http://127.0.0.1:3000',
+    },
   },
   preview: {
     host: '127.0.0.1',

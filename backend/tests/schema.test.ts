@@ -18,7 +18,7 @@ describe('profiles schema', () => {
   it('defines exactly the expected columns', () => {
     assert.deepEqual(
       config.columns.map((c) => c.name).sort(),
-      ['bio', 'city', 'country_code', 'created_at', 'display_name', 'id', 'points', 'region', 'updated_at'],
+      ['auth_sub', 'bio', 'city', 'country_code', 'created_at', 'display_name', 'id', 'points', 'region', 'updated_at'],
     );
   });
 
