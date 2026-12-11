@@ -10,15 +10,12 @@ describe('main', () => {
 
   it('mounts the app into the #root element', async () => {
     document.body.innerHTML = '<div id="root"></div>';
+    window.history.pushState({}, '', '/');
 
     await import('./main');
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'solo101' }),
-    ).toBeInTheDocument();
-    expect(document.getElementById('root')).toContainElement(
-      screen.getByText('frontend setup is ready'),
-    );
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Home' });
+    expect(document.getElementById('root')).toContainElement(heading);
   });
 
   it('throws a clear error when #root is missing', async () => {
