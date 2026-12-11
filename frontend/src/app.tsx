@@ -1,6 +1,13 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout';
+import HomePage from './features/home/HomePage';
+import ProfilePage from './features/profile/ProfilePage';
+import MatchesPage from './features/matches/MatchesPage';
+import EventsPage from './features/events/EventsPage';
+import FriendsPage from './features/friends/FriendsPage';
+import AchievementsPage from './features/achievements/AchievementsPage';
+import GymsPage from './features/gyms/GymsPage';
 
 // Temporary placeholder page
 function PlaceholderPage({ title }: { title: string }) {
@@ -34,37 +41,37 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route
             path="/"
-            element={<PlaceholderPage title="Welcome to Sports Hub" />}
+            element={<HomePage />}
           />
 
           <Route
             path="/matches"
-            element={<PlaceholderPage title="Find Partners" />}
+            element={<MatchesPage />}
           />
 
           <Route
             path="/events"
-            element={<PlaceholderPage title="Sessions" />}
+            element={<EventsPage />}
+          />
+
+          <Route 
+            path="friends"
+            element={<FriendsPage />}
+          />
+
+          <Route 
+            path="achievements"
+            element={<AchievementsPage />}
           />
 
           <Route
-            path="/friends"
-            element={<PlaceholderPage title="Friends" />}
-          />
-
-          <Route
-            path="/achievements"
-            element={<PlaceholderPage title="Achievements" />}
-          />
-
-          <Route
-            path="/gyms"
-            element={<PlaceholderPage title="Gyms" />}
+            path="gyms"
+            element={<GymsPage />}
           />
 
           <Route
             path="/profile"
-            element={<PlaceholderPage title="My Profile" />}
+            element={<ProfilePage />}
           />
         </Route>
 

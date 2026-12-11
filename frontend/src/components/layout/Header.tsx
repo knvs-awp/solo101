@@ -1,6 +1,6 @@
 
 import { Link, useLocation } from 'react-router-dom';
-import { Bell, Menu, UserRound } from 'lucide-react';
+import { Menu, UserRound } from 'lucide-react';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -41,14 +41,6 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-3">
-        <button
-          className="relative rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-          aria-label="Notifications"
-          title="Notifications"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
-        </button>
 
         <Link
           to="/profile"
