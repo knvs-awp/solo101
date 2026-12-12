@@ -168,7 +168,7 @@ export default function MatchesPage() {
     <div className="space-y-6">
 
       {/* Page heading */}
-      <section>
+      <section className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-primary/10 p-3 text-primary">
             <Users className="h-7 w-7" />
@@ -186,6 +186,9 @@ export default function MatchesPage() {
             </p>
           </div>
         </div>
+        <Button variant="outline" nativeButton={false} render={<Link to="/friends?tab=players" />}>
+          Browse all players
+        </Button>
       </section>
 
       {!me || me.sports.length === 0 ? (

@@ -1,11 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { and, asc, eq, gte, inArray, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 import { get_database } from '../db/client.js';
 import {
   activity_types, badgeList, badges, location, profiles, sessionInfo, sessionPlayers, sessionPoints, skill_levels, sports,
 } from '../db/schema.js';
-import { existing_user_id, optional_sign_in, require_user, user_id } from './current-user.js';
+import { existing_user_id, optional_sign_in, require_sign_in, require_user, user_id } from './current-user.js';
 import { bad_request } from './errors.js';
 import {
   body_of, nullable_one_of, one_of, optional_text, path_param, query_date, query_one_of, query_text, required_boolean,
@@ -73,6 +73,30 @@ async function find_event(session_id: string) {
 
 event_routes.get('/sports', async (_request, response) => {
   response.json(await get_database().select().from(sports).orderBy(sports.sportName));
+});
+
+event_routes.post('/sports', require_sign_in, async (request, response) => {
+  const sportName = required_text(body_of(request), 'sportName', 100).normalize('NFC').replace(/\s+/g, ' ');
+  if (sportName.length > 100 || /\p{Cc}/u.test(sportName)) {
+    throw new bad_request('sportName must be at most 100 printable characters');
+  }
+  const normalized_name = sportName.toLowerCase();
+  const db = get_database();
+  const [existing] = await db.select().from(sports)
+    .where(sql`lower(${sports.sportName}) = ${normalized_name}`)
+    .orderBy(sports.sportId)
+    .limit(1);
+  if (existing) {
+    response.json(existing);
+    return;
+  }
+
+  // A name-derived ID keeps simultaneous requests for the same sport on one row.
+  const sportId = `sport-${createHash('sha256').update(normalized_name).digest('hex').slice(0, 30)}`;
+  await db.insert(sports).values({ sportId, sportName })
+    .onDuplicateKeyUpdate({ set: { sportId } });
+  const [saved] = await db.select().from(sports).where(eq(sports.sportId, sportId));
+  response.json(saved);
 });
 
 // lists upcoming events unless from is given

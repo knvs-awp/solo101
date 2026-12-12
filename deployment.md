@@ -352,6 +352,9 @@ CloudFront serves `index.html` for frontend routes such as `/login` and
 `/profile`. GitHub Actions builds the frontend with `AUTH0_DOMAIN`,
 `AUTH0_CLIENT_ID`, and `AUTH0_AUDIENCE`. The backend reads the matching issuer
 and audience from `/etc/solo101/backend.env`.
+The Auth0 SPA uses Refresh Token Rotation to renew the browser session. Its
+Refresh Token grant and the API's Allow Offline Access setting must be enabled
+for renewal after the access token expires.
 
 After migrations, load the catalogs from EC2 using the application database
 account. Load gyms from [`seed-gyms.sql`](backend/sql/seed-gyms.sql). For starter
