@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import GymLocationDetails from '../gyms/GymLocationDetails';
 
 interface ApiEvent {
   sessionId: string;
@@ -48,6 +49,7 @@ interface Sport {
 interface Gym {
   locationId: string;
   locationName: string;
+  address: string;
   cityName: string;
 }
 
@@ -164,6 +166,7 @@ export default function EventsPage() {
     () => Object.fromEntries(gyms.map((gym) => [gym.locationId, `${gym.locationName}, ${gym.cityName}`])),
     [gyms],
   );
+  const selectedGym = gyms.find((gym) => gym.locationId === formData.locationId);
 
   const filteredSessions = useMemo(() => {
     const nextWeek = new Date();
@@ -457,6 +460,14 @@ export default function EventsPage() {
                     ))}
                   </SelectContent>
                 </Select>
+                {selectedGym && (
+                  <GymLocationDetails gym={{
+                    id: selectedGym.locationId,
+                    name: selectedGym.locationName,
+                    address: selectedGym.address,
+                    city: selectedGym.cityName,
+                  }} />
+                )}
               </div>
 
               <div className="space-y-2">
@@ -473,7 +484,7 @@ export default function EventsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="session-time">Time</Label>
+                <Label htmlFor="session-time">Time (your local time)</Label>
                 <Input
                   id="session-time"
                   type="time"

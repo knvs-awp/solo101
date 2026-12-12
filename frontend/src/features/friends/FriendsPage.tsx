@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Users,
   Search,
@@ -19,7 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-type FriendsTab = 'friends' | 'incoming' | 'sent';
+type FriendsTab = 'friends' | 'incoming' | 'sent' | 'players';
 
 interface FriendRequest {
   friendListId: string;
@@ -36,6 +36,8 @@ function matchesSearch(profile: profile_summary, search: string): boolean {
 
 export default function FriendsPage() {
   const api = useApi();
+  const [searchParams] = useSearchParams();
+  const [players, setPlayers] = useState<profile_summary[]>([]);
   const [friends, setFriends] = useState<profile_summary[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<FriendRequest[]>([]);
   const [sentRequests, setSentRequests] = useState<FriendRequest[]>([]);
@@ -43,7 +45,7 @@ export default function FriendsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
+  const [activeTab, setActiveTab] = useState<FriendsTab>(searchParams.get('tab') === 'players' ? 'players' : 'friends');
   const [searchQuery, setSearchQuery] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [actionError, setActionError] = useState('');
@@ -55,11 +57,13 @@ export default function FriendsPage() {
       api<profile_summary[]>('/friends'),
       api<FriendRequest[]>('/friend-requests'),
       api<FriendRequest[]>('/friend-requests/sent'),
+      api<profile_summary[]>('/users'),
     ])
-      .then(([friendList, incoming, sent]) => {
+      .then(([friendList, incoming, sent, playerList]) => {
         setFriends(friendList);
         setIncomingRequests(incoming);
         setSentRequests(sent);
+        setPlayers(playerList);
       })
       .catch((cause: unknown) => {
         if (cause instanceof api_error && cause.status === 404) {
@@ -72,6 +76,11 @@ export default function FriendsPage() {
   }, [api]);
 
   const search = searchQuery.toLowerCase().trim();
+  const filteredPlayers = players.filter((player) => matchesSearch(player, search));
+  const playerStatus = new Map<string, string>();
+  friends.forEach((friend) => playerStatus.set(friend.id, 'Already friends'));
+  incomingRequests.forEach(({ profile }) => playerStatus.set(profile.id, 'Request in your inbox'));
+  sentRequests.forEach(({ profile }) => playerStatus.set(profile.id, 'Request sent'));
 
   const filteredFriends = useMemo(
     () => friends.filter((friend) => matchesSearch(friend, search)),
@@ -87,6 +96,24 @@ export default function FriendsPage() {
     () => sentRequests.filter((request) => matchesSearch(request.profile, search)),
     [sentRequests, search],
   );
+
+  async function sendRequest(profile: profile_summary) {
+    setBusyRequestId(profile.id);
+    setActionError('');
+    setSuccessMessage('');
+    try {
+      const { friendListId } = await api<{ friendListId: string }>('/friend-requests', {
+        method: 'POST',
+        body: JSON.stringify({ friendId: profile.id }),
+      });
+      setSentRequests((current) => [...current, { friendListId, profile }]);
+      setSuccessMessage(`Request sent to ${profile.display_name}.`);
+    } catch (cause) {
+      setActionError(cause instanceof api_error ? cause.message : 'Could not send the request.');
+    } finally {
+      setBusyRequestId(null);
+    }
+  }
 
   async function answerRequest(request: FriendRequest, accept: boolean) {
     setBusyRequestId(request.friendListId);
@@ -157,6 +184,7 @@ export default function FriendsPage() {
 
   const tabs: { id: FriendsTab; label: string; count: number }[] = [
     { id: 'friends', label: 'My Friends', count: friends.length },
+    { id: 'players', label: 'Find Players', count: players.length },
     {
       id: 'incoming',
       label: 'Incoming Requests',
@@ -270,7 +298,42 @@ export default function FriendsPage() {
               title="No friends found"
               description={friends.length > 0
                 ? 'Try another search.'
-                : 'Find partners and accept requests to build your friend list.'}
+                : 'Open Find Players to send a request.'}
+            />
+          )
+        )}
+
+        {activeTab === 'players' && (
+          filteredPlayers.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredPlayers.map((player) => {
+                const status = playerStatus.get(player.id);
+                return (
+                  <article key={player.id} className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+                    <PersonDetails profile={player} />
+                    <div className="mt-auto border-t pt-4">
+                      {status ? (
+                        <p className="text-sm text-muted-foreground">{status}</p>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          disabled={busyRequestId !== null}
+                          onClick={() => void sendRequest(player)}
+                        >
+                          <UserPlus className="h-4 w-4" />
+                          {busyRequestId === player.id ? 'Sending...' : 'Send friend request'}
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Users className="h-10 w-10" />}
+              title={players.length ? 'No players match your search' : 'No other players yet'}
+              description={players.length ? 'Try another search.' : 'Other players will appear here after they save a profile.'}
             />
           )
         )}
@@ -280,7 +343,6 @@ export default function FriendsPage() {
           filteredIncomingRequests.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-2">
               {filteredIncomingRequests.map((request) => {
-                const isBusy = busyRequestId === request.friendListId;
                 return (
                   <article
                     key={request.friendListId}
@@ -291,7 +353,7 @@ export default function FriendsPage() {
                     <div className="mt-auto flex flex-wrap gap-2 border-t pt-4">
                       <Button
                         size="lg"
-                        disabled={isBusy}
+                        disabled={busyRequestId !== null}
                         onClick={() => void answerRequest(request, true)}
                         className="flex-1"
                       >
@@ -302,7 +364,7 @@ export default function FriendsPage() {
                       <Button
                         variant="outline"
                         size="lg"
-                        disabled={isBusy}
+                        disabled={busyRequestId !== null}
                         onClick={() => void answerRequest(request, false)}
                         className="flex-1"
                       >

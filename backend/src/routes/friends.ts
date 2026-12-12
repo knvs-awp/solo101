@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { get_database } from '../db/client.js';
 import { friends, profiles } from '../db/schema.js';
 import { require_user, user_id } from './current-user.js';
@@ -54,23 +54,34 @@ friend_routes.post('/friend-requests', require_user, async (request, response) =
     throw new bad_request('you cannot send a friend request to yourself');
   }
 
-  const db = get_database();
-  const [existing] = await db
-    .select({ friendListId: friends.friendListId })
-    .from(friends)
-    .where(or(
-      and(eq(friends.userId, me), eq(friends.friendId, friend_id)),
-      and(eq(friends.userId, friend_id), eq(friends.friendId, me)),
-    ))
-    .limit(1);
-  if (existing) {
-    response.status(409).json({ error: 'a friend request already exists', friendListId: existing.friendListId });
+  const result = await get_database().transaction(async (tx) => {
+    // Lock both profiles in the same order so requests in opposite directions cannot race.
+    const pair = await tx.select({ id: profiles.id }).from(profiles)
+      .where(inArray(profiles.id, [me, friend_id])).orderBy(asc(profiles.id)).for('update');
+    if (pair.length !== 2) return null;
+
+    const [existing] = await tx.select({ friendListId: friends.friendListId })
+      .from(friends)
+      .where(or(
+        and(eq(friends.userId, me), eq(friends.friendId, friend_id)),
+        and(eq(friends.userId, friend_id), eq(friends.friendId, me)),
+      ))
+      .limit(1);
+    if (existing) return { created: false, friendListId: existing.friendListId };
+
+    const friendListId = `${me}-${friend_id}`;
+    await tx.insert(friends).values({ friendListId, userId: me, friendId: friend_id, status: 'pending' });
+    return { created: true, friendListId };
+  });
+  if (!result) {
+    response.status(404).json({ error: 'player not found' });
     return;
   }
-
-  const friendListId = `${me}-${friend_id}`;
-  await db.insert(friends).values({ friendListId, userId: me, friendId: friend_id, status: 'pending' });
-  response.status(201).json({ friendListId, status: 'pending' });
+  if (!result.created) {
+    response.status(409).json({ error: 'a friend request already exists', friendListId: result.friendListId });
+    return;
+  }
+  response.status(201).json({ friendListId: result.friendListId, status: 'pending' });
 });
 
 // only the person who received the request can accept or decline it

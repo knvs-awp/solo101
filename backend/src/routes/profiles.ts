@@ -119,6 +119,13 @@ profile_routes.put('/me', require_sign_in, async (request, response) => {
   response.json(await full_profile(id));
 });
 
+profile_routes.get('/users', require_user, async (_request, response) => {
+  const players = await get_database().select(public_profile_columns).from(profiles)
+    .where(ne(profiles.id, user_id(response)))
+    .orderBy(asc(profiles.display_name), asc(profiles.id));
+  response.json(players);
+});
+
 profile_routes.get('/users/:id', async (request, response) => {
   const profile = await full_profile(path_param(request, 'id'));
   if (!profile) {
