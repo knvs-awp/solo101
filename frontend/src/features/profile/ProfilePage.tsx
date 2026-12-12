@@ -112,6 +112,8 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [newSportName, setNewSportName] = useState('');
+  const [isCreatingSport, setIsCreatingSport] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -148,16 +150,31 @@ export default function ProfilePage() {
     }));
   }
 
-  function addSport() {
-    const next = sports.find((item) => !formData.sports.some((row) => row.sportId === item.sportId));
-    if (!next) return;
-    setFormData((current) => ({
-      ...current,
-      sports: [
-        ...current.sports,
-        { sportId: next.sportId, skillLevel: 'beginner', activityType: 'training', partnerType: 'either' },
-      ],
-    }));
+  function addSport(sportId: string) {
+    setFormData((current) => {
+      if (current.sports.length >= 20 || current.sports.some((row) => row.sportId === sportId)) return current;
+      const row: sport_row = { sportId, skillLevel: 'beginner', activityType: 'training', partnerType: 'either' };
+      return { ...current, sports: [...current.sports, row] };
+    });
+  }
+
+  async function createSport() {
+    const sportName = newSportName.trim();
+    if (!sportName || isCreatingSport || formData.sports.length >= 20) return;
+    setIsCreatingSport(true);
+    setError('');
+    try {
+      const sport = await api<sport>('/sports', { method: 'POST', body: JSON.stringify({ sportName }) });
+      setSports((current) => current.some((item) => item.sportId === sport.sportId)
+        ? current
+        : [...current, sport].sort((first, second) => first.sportName.localeCompare(second.sportName)));
+      addSport(sport.sportId);
+      setNewSportName('');
+    } catch (cause) {
+      setError(cause instanceof api_error ? cause.message : 'Could not create your sport.');
+    } finally {
+      setIsCreatingSport(false);
+    }
   }
 
   function removeSport(index: number) {
@@ -169,6 +186,7 @@ export default function ProfilePage() {
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isCreatingSport) return;
 
     const display_name = formData.display_name.trim();
     const country_code = formData.country_code.trim();
@@ -215,6 +233,7 @@ export default function ProfilePage() {
     if (!profile) return;
     setFormData(to_form(profile));
     setIsEditing(false);
+    setNewSportName('');
     setError('');
     setSuccess('');
   }
@@ -253,7 +272,7 @@ export default function ProfilePage() {
     : '';
 
   const sportNames = Object.fromEntries(sports.map((item) => [item.sportId, item.sportName]));
-  const canAddSport = formData.sports.length < Math.min(sports.length, 20);
+  const nextSport = sports.find((item) => !formData.sports.some((row) => row.sportId === item.sportId));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -423,12 +442,41 @@ export default function ProfilePage() {
             <div className="flex items-center justify-between gap-3">
               <Label>Sports</Label>
               {isEditing && (
-                <Button variant="outline" onClick={addSport} disabled={!canAddSport}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => nextSport && addSport(nextSport.sportId)}
+                  disabled={!nextSport || formData.sports.length >= 20 || isCreatingSport}
+                >
                   <Plus className="h-4 w-4" />
                   Add sport
                 </Button>
               )}
             </div>
+
+            {isEditing && formData.sports.length < 20 && (
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="min-w-48 flex-1 space-y-1.5">
+                  <Label htmlFor="new-sport">Sport missing from the list?</Label>
+                  <Input
+                    id="new-sport"
+                    placeholder="Sport name"
+                    maxLength={100}
+                    value={newSportName}
+                    onChange={(event) => setNewSportName(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        void createSport();
+                      }
+                    }}
+                  />
+                </div>
+                <Button type="button" variant="outline" disabled={!newSportName.trim() || isCreatingSport} onClick={() => void createSport()}>
+                  {isCreatingSport ? 'Adding...' : 'Add custom sport'}
+                </Button>
+              </div>
+            )}
 
             {formData.sports.length === 0 && (
               <p className="text-sm text-muted-foreground">
@@ -497,7 +545,7 @@ export default function ProfilePage() {
                   variant="outline"
                   size="lg"
                   onClick={handleCancel}
-                  disabled={isSaving}
+                  disabled={isSaving || isCreatingSport}
                   className="px-4"
                 >
                   <X className="h-4 w-4" />
@@ -505,7 +553,7 @@ export default function ProfilePage() {
                 </Button>
               )}
 
-              <Button type="submit" size="lg" disabled={isSaving} className="px-4">
+              <Button type="submit" size="lg" disabled={isSaving || isCreatingSport} className="px-4">
                 {isSaving ? (
                   <LoaderCircle className="h-4 w-4 animate-spin" />
                 ) : (

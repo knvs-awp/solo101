@@ -4,11 +4,13 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import 'leaflet/dist/leaflet.css';
 import 'react-leaflet-cluster/dist/assets/MarkerCluster.css';
+import GymLocationDetails from './GymLocationDetails';
 
 export interface MapGym {
   id: string;
   name: string;
   address: string;
+  city: string;
   sports: string[];
   latitude: number | null;
   longitude: number | null;
@@ -64,6 +66,9 @@ function GymPopup({ gym }: { gym: MapGym }) {
           <span className="text-muted-foreground">{gym.sports.join(', ')}</span>
         </>
       )}
+      <div className="mt-2">
+        <GymLocationDetails gym={gym} />
+      </div>
     </Popup>
   );
 }

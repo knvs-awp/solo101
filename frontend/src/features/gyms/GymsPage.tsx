@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import GymLocationDetails from './GymLocationDetails';
 import GymsMap from './GymsMap';
 
 interface ApiGym {
@@ -274,6 +275,7 @@ export default function GymsPage() {
 
                   {isExpanded && (
                     <div className="mt-4 space-y-2 border-t border-border pt-4">
+                      <GymLocationDetails gym={gym} />
                       <h3 className="text-sm font-semibold text-foreground">
                         Contact
                       </h3>
