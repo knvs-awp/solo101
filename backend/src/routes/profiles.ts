@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import { and, asc, count, desc, eq, getTableColumns, gte, inArray, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, inArray, isNull, ne, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import { get_database } from '../db/client.js';
 import {
@@ -135,7 +135,7 @@ profile_routes.get('/users/:id', async (request, response) => {
   response.json(profile);
 });
 
-// partners play one of the same sports, in the same city when the signed in profile has one
+// partners share a sport and must agree on the city only when both have set one
 // the same skill level and activity rank first, then players with more points
 // optional filters: sportId and skillLevel
 profile_routes.get('/matches', require_user, async (request, response) => {
@@ -156,9 +156,9 @@ profile_routes.get('/matches', require_user, async (request, response) => {
   const filters = [
     inArray(profileSports.sportId, mine.map((sport) => sport.sportId)),
     ne(profileSports.userId, me.id),
+    me.city ? or(eq(profiles.city, me.city), isNull(profiles.city)) : undefined,
+    skill_filter ? eq(profileSports.skillLevel, skill_filter) : undefined,
   ];
-  if (me.city) filters.push(eq(profiles.city, me.city));
-  if (skill_filter) filters.push(eq(profileSports.skillLevel, skill_filter));
 
   const candidates = await get_database()
     .select({

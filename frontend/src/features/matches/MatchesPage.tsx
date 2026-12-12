@@ -181,7 +181,7 @@ export default function MatchesPage() {
 
             <p className="mt-1 text-sm text-muted-foreground">
               {me?.city
-                ? `Players in ${me.city} who share your sports.`
+                ? `Players who share your sports in ${me.city} or have yet to add a city.`
                 : 'Connect with people who share your sporting interests.'}
             </p>
           </div>
